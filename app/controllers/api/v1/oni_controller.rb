@@ -296,7 +296,7 @@ module Api
         }
 
         @search = if query.search_type == 'advanced'
-          advanced_search(query, params)
+          advanced_search(params)
         else
           basic_search(query, params)
         end
@@ -306,7 +306,7 @@ module Api
 
       # The translated query decides what matches. Segment matches are fetched by a separate,
       # always-true clause: one nested inner_hits per query, as OpenSearch rejects duplicate names.
-      def advanced_search(_query, search_options)
+      def advanced_search(search_options)
         tree = @advanced_query.tree
         translator = Oni::AdvancedQuery::Translator.new
 

@@ -265,6 +265,8 @@ class Essence < ApplicationRecord
   end
 
   def search_data
+    content_language_labels = item.content_languages.map(&:label).uniq
+
     {
       entity_type: 'Essence',
       id:,
@@ -285,8 +287,8 @@ class Essence < ApplicationRecord
       extracted_text:,
       segments: extracted_segments,
 
-      languages_with_code: item.content_languages.map(&:label).uniq,
-      language_labels: item.content_languages.map(&:label).uniq,
+      languages_with_code: content_language_labels,
+      language_labels: content_language_labels,
       **Language.search_data(item.content_languages),
       countries: item.countries.map(&:name).uniq,
       collector_name: item.collector_name,

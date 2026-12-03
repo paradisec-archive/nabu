@@ -353,6 +353,7 @@ class Item < ApplicationRecord
     collection_admin_ids = collection.admins.map(&:id)
     collection_user_ids = collection.users.map(&:id)
     content_language_labels = content_languages.map(&:label).uniq
+    subject_language_labels = subject_languages.map(&:label).uniq
 
     data = {
       # Full text plus advanced search
@@ -384,8 +385,8 @@ class Item < ApplicationRecord
       languages_with_code: content_language_labels,
       **Language.search_data(content_languages),
       content_languages: content_language_labels,
-      subject_languages: subject_languages.map(&:label).uniq,
-      language_labels: (content_languages + subject_languages).map(&:label).uniq,
+      subject_languages: subject_language_labels,
+      language_labels: (content_language_labels + subject_language_labels).uniq,
       countries: countries.map(&:name).uniq,
       country_codes: countries.map(&:code).uniq,
       data_categories: data_categories.map(&:name).uniq,

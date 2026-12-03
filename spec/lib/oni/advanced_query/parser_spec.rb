@@ -178,7 +178,9 @@ describe Oni::AdvancedQuery::Parser do
     end
 
     it 'checks fields against the declared advanced fields' do
-      expect(described_class.parse('title: a', fields: %w[title])).to be_valid
+      stub_const('Oni::SearchCapabilities::ADVANCED_FIELDS', { 'title' => {} })
+
+      expect(described_class.parse('title: a')).to be_valid
     end
   end
 end

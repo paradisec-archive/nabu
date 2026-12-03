@@ -7,10 +7,6 @@ module Oni
       ANALYZER = 'searchkick_search2'.freeze
       SEGMENTS_FIELD = 'segments.text.analyzed'.freeze
 
-      def initialize(fields: Oni::SearchCapabilities::ADVANCED_FIELDS)
-        @fields = fields
-      end
-
       def translate(node)
         case node
         when Nodes::Or then any_of(node.operands.map { |operand| translate(operand) })
@@ -30,7 +26,7 @@ module Oni
       private
 
       def fielded(term)
-        declaration = @fields.fetch(term.field)
+        declaration = SearchCapabilities::ADVANCED_FIELDS.fetch(term.field)
         clauses = declaration[:index_fields].map do |entity_type, index_fields|
           { bool: { filter: [{ term: { entity_type: } }], must: [any_of(index_fields.map { |field| text_clause("#{field}.analyzed", term) })] } }
         end
@@ -64,7 +60,7 @@ module Oni
       def segment_terms(node)
         case node
         when Nodes::Or, Nodes::And then node.operands.flat_map { |operand| segment_terms(operand) }
-        when Nodes::Term then node.field.nil? || @fields.dig(node.field, :segments) ? [node] : []
+        when Nodes::Term then node.field.nil? || SearchCapabilities::ADVANCED_FIELDS.dig(node.field, :segments) ? [node] : []
         else []
         end
       end

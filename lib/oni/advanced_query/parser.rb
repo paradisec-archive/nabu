@@ -48,14 +48,14 @@ module Oni
         rule(not: simple(:operand)) { Nodes::Not.new(operand:) }
       end
 
-      def self.parse(query, fields: Oni::SearchCapabilities::ADVANCED_FIELDS.keys)
+      def self.parse(query)
         return Result.new(tree: nil, violations: []) if query.strip.empty?
 
         too_deep = too_deep_at(query)
         return Result.new(tree: nil, violations: [violation(query, 'too deeply nested', too_deep)]) if too_deep
 
         raw = new.parse(query)
-        violations = fields_in(raw).reject { |field| fields.include?(field.to_s) }.map do |field|
+        violations = fields_in(raw).reject { |field| SearchCapabilities::ADVANCED_FIELDS.key?(field.to_s) }.map do |field|
           violation(query, "'#{field}' is not an advanced field declared in /capabilities", field.offset)
         end
         return Result.new(tree: nil, violations:) if violations.any?
