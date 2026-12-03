@@ -30,10 +30,8 @@ module Oni
       # the spec requires undeclared keys to be rejected with a 400, not silently dropped.
       # The plain-Hash conversion matters: HashWithIndifferentAccess would coerce the symbol
       # operator keys (:gte, :_and) the controller builds back into strings Searchkick ignores.
-      raw_filters = params[:filters]
-      @filters = raw_filters.respond_to?(:to_unsafe_h) ? raw_filters.to_unsafe_h.to_h : raw_filters
-      raw_facet_size = params[:facetSize]
-      @facet_size = raw_facet_size.respond_to?(:to_unsafe_h) ? raw_facet_size.to_unsafe_h.to_h : raw_facet_size
+      @filters = plain_hash(params[:filters])
+      @facet_size = plain_hash(params[:facetSize])
 
       object_params.each do |key, value|
         snake_key = key.to_s.underscore
@@ -58,9 +56,11 @@ module Oni
 
     private
 
-    def validate_filters
-      return if filters.nil?
+    def plain_hash(value)
+      value.respond_to?(:to_unsafe_h) ? value.to_unsafe_h.to_h : value
+    end
 
+    def validate_filters
       unless filters.is_a?(Hash)
         errors.add(:filters, 'must be an object')
         return

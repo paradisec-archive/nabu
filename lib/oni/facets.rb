@@ -15,7 +15,7 @@ module Oni
     # facet_size: the request's facetSize, already validated, keyed by facet name.
     # collection_id: turns a collection identifier into the collection's Entity id.
     def initialize(facet_size = {}, collection_id: ->(identifier) { identifier })
-      @facet_size = facet_size || {}
+      @facet_size = facet_size
       @collection_id = collection_id
     end
 
@@ -55,7 +55,7 @@ module Oni
     private
 
     def date_facet?(key)
-      SearchCapabilities.filter_type(key) == 'date'
+      SearchCapabilities::FILTERS.dig(key, :type) == 'date'
     end
 
     def date_agg(key)
@@ -84,7 +84,7 @@ module Oni
     end
 
     def shard_size(limit)
-      [limit * 3, 100].max
+      limit * 3
     end
 
     def date_value(bucket)

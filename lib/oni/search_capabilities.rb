@@ -98,9 +98,5 @@ module Oni
       .select { |_key, declaration| RANGE_TYPES.include?(declaration[:type]) }
       .transform_values { |declaration| declaration.fetch(:index_field) }
       .freeze
-
-    def self.filter_type(key)
-      FILTERS.dig(key, :type)
-    end
   end
 end
