@@ -15,6 +15,34 @@ module Oni
     # one policy per implementation and forbids mixing them.
     TOMBSTONE_POLICY = '404'.freeze
 
+    # One table for /search and /entities: search names the index field (mapped in every index,
+    # or the cross-index sort 500s) and its type, entities_column the entities table column.
+    SORTS = {
+      'id' => { label: 'Identifier', search: { field: 'full_identifier_sort', type: 'keyword' }, entities_column: 'identifier_sort' },
+      'identifier' => { label: 'Local identifier', search: { field: 'full_identifier_sort', type: 'keyword' }, entities_column: 'identifier_sort' },
+      'name' => { label: 'Name', search: { field: 'title_sort', type: 'keyword' }, entities_column: 'title' },
+      'originatedOn' => { label: 'Date originated', search: { field: 'originated_on', type: 'date' }, entities_column: 'originated_on' },
+      'createdAt' => { label: 'Date created', search: { field: 'created_at', type: 'date' }, entities_column: 'created_at' },
+      'updatedAt' => { label: 'Date updated', search: { field: 'updated_at', type: 'date' }, entities_column: 'updated_at' }
+    }.freeze
+
+    DECLARED_SORTS = SORTS.transform_values { |declaration| declaration.slice(:label) }.freeze
+
+    SEARCH_SORT_FIELDS = SORTS.transform_values { |declaration| declaration[:search] }.freeze
+    ENTITIES_SORT_COLUMNS = SORTS.transform_values { |declaration| declaration[:entities_column] }.freeze
+
+    # Always available on /search and never on /entities, so the spec forbids declaring it.
+    RELEVANCE_SORT = 'relevance'.freeze
+
+    ENTITIES_DEFAULT_SORT = 'id'.freeze
+
+    # Breaks /search ties so paging is stable; /entities breaks them on entities.id.
+    SORT_TIE_BREAKER = { field: 'full_identifier_sort', type: 'keyword' }.freeze
+
+    SEARCH_TYPES = { 'basic' => {} }.freeze
+
+    GEO = { supported: true }.freeze
+
     # Only these filter types accept range syntax; a range on any other type is a 400.
     RANGE_TYPES = %w[date number].freeze
 

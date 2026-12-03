@@ -16,6 +16,34 @@ describe 'Oni capabilities', type: :request do
     expect(body.dig('search', 'facets', 'languages_with_code')).to eq('label' => 'Language')
   end
 
+  it 'declares the sorts Oni and the Downloader send, without relevance' do
+    get capabilities_path
+
+    sorts = response.parsed_body['sorts']
+    expect(sorts.keys).to contain_exactly('id', 'identifier', 'name', 'originatedOn', 'createdAt', 'updatedAt')
+    expect(sorts.values).to all(include('label'))
+  end
+
+  it 'declares basic search and geo support' do
+    get capabilities_path
+
+    search = response.parsed_body['search']
+    expect(search['searchTypes']).to eq('basic' => {})
+    expect(search['geo']).to eq('supported' => true)
+  end
+
+  it 'declares sorts that conform to the RO-Crate API 0.5.0 schema' do
+    get capabilities_path
+
+    expect_valid_against_schema(response.parsed_body['sorts'], '#/components/schemas/Capabilities/properties/sorts')
+  end
+
+  it 'conforms to the RO-Crate API 0.5.0 Capabilities schema' do
+    get capabilities_path
+
+    expect_valid_against_schema(response.parsed_body, 'Capabilities')
+  end
+
   it 'declares every facet as a filter, as the spec requires' do
     get capabilities_path
 

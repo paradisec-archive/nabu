@@ -1,33 +1,70 @@
 require 'rails_helper'
 
-# The Oni search spans the Collection, Item and Essence indices at once. Sorting on a field
-# that is not mapped in every index (e.g. id, title/name) previously raised an OpenSearch
-# query_shard_exception and returned HTTP 500. title/name now sort on the downcased title_sort
-# field, id on the number-aware full_identifier_sort, and created_at/updated_at on their date
-# fields, all mapped across all three indices; relevance falls back to _score.
+# The Oni search spans the Collection, Item and Essence indices at once, so every declared sort
+# must resolve to a field mapped in all three, or OpenSearch raises a query_shard_exception (500).
 describe 'Oni search sorting', :no_catalog_upload, :search, type: :request do
   let(:search_path) { '/api/v1/oni/search' }
+  let(:collection) { create(:collection, :reindex) }
 
-  before do
-    collection = create(:collection, :reindex)
-    create(:item, :reindex, collection:)
-  end
+  def entity_ids(response) = response.parsed_body['entities'].pluck('id')
 
-  # All of these pass Oni::SearchValidator and now resolve to a field mapped in every index, so
-  # none of them should raise a query_shard_exception.
-  %w[relevance name id title originated_on created_at updated_at].each do |sort|
-    it "returns 200 (not a query_shard_exception) when sorting by #{sort}" do
-      post search_path, params: { query: '*', sort:, order: 'asc' }
+  context 'with a collection and an item' do
+    before { create(:item, :reindex, collection:) }
 
-      expect(response).to have_http_status(:ok)
+    %w[relevance id identifier name originatedOn createdAt updatedAt].each do |sort|
+      %w[asc desc].each do |order|
+        it "accepts the #{sort} sort in #{order} order" do
+          post search_path, params: { query: '', sort:, order: }
+
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body['total']).to eq(2)
+        end
+      end
+    end
+
+    %w[title originated_on created_at not_a_field].each do |sort|
+      it "rejects the undeclared #{sort} sort with a 400 ValidationError" do
+        post search_path, params: { query: '', sort: }
+
+        expect(response).to have_http_status(:bad_request)
+        expect_valid_against_schema(response.parsed_body, 'ValidationError')
+        expect(response.parsed_body.dig('error', 'message')).to include(sort)
+        expect(response.parsed_body.dig('error', 'details', 'violations')).to include(include('field' => 'sort'))
+      end
     end
   end
 
-  it 'still returns 400 for an entirely invalid sort field (validator rejects it)' do
-    post search_path, params: { query: '*', sort: 'not_a_field' }
+  it 'always ranks relevance best match first, whatever the order' do
+    create(:item, :reindex, collection:, title: 'Kurrama kurrama songs', description: 'Kurrama')
+    create(:item, :reindex, collection:, title: 'Assorted recordings', description: 'One short kurrama word among many other words here')
 
-    expect(response).to have_http_status(:bad_request)
-    expect(response.parsed_body.dig('error', 'code')).to eq('VALIDATION_ERROR')
+    post search_path, params: { query: 'kurrama', sort: 'relevance', order: 'asc' }
+
+    scores = response.parsed_body['entities'].map { |entity| entity.dig('searchExtra', 'score') }
+    expect(scores.size).to eq(2)
+    expect(scores.first).to be > scores.last
+  end
+
+  # Inserted out of identifier order, so an order that merely follows the index can't pass.
+  {
+    'originatedOn' => { originated_on: Date.new(1965, 3, 1) },
+    'name' => { title: 'Same title' }
+  }.each do |sort, shared|
+    %w[asc desc].each do |order|
+      it "pages a #{sort} #{order} sort over tied values in a stable order, broken on the identifier" do
+        identifiers = %w[004 002 007 001 005 003 006]
+        items = identifiers.map { |identifier| create(:item, :reindex, collection:, identifier:, **shared) }
+        expected = items.sort_by(&:identifier).map { |item| repository_item_url(collection, item) }
+        expected.reverse! if order == 'desc'
+
+        seen = (0..3).flat_map do |page|
+          post search_path, params: { query: '', filters: { entity_type: ['Item'] }, sort:, order:, limit: 2, offset: page * 2 }
+          entity_ids(response)
+        end
+
+        expect(seen).to eq(expected)
+      end
+    end
   end
 
   # Per the RO-Crate search spec, `filters` is an object mapping field names to arrays of strings.

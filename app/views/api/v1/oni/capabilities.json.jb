@@ -5,7 +5,10 @@
   extensions: {
     segments: {}
   },
+  sorts: Oni::SearchCapabilities::DECLARED_SORTS,
   search: {
+    searchTypes: Oni::SearchCapabilities::SEARCH_TYPES,
+    geo: Oni::SearchCapabilities::GEO,
     filters: Oni::SearchCapabilities::DECLARED_FILTERS,
     facets: Oni::SearchCapabilities::FACETS
   }
