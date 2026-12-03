@@ -304,10 +304,32 @@ module Api
 
       private
 
+      def advanced_search(search_options)
+        query_tree_search(@advanced_query.tree, search_options)
+      end
+
+      # Every word must appear somewhere in the Entity; a double-quoted run must appear as a phrase.
+      # An unpaired double quote is ignored. Built here rather than by Searchkick, whose term handling
+      # adds fuzzy matching, needs every word in one field, and treats '*' as match-all.
+      def basic_search(query, search_options)
+        query_tree_search(basic_query_tree(query.query), search_options).indices_boost(Collection => 10, Item => 5, Essence => 1)
+      end
+
+      # nil when there is nothing to match, so everything matches.
+      def basic_query_tree(text)
+        tokens = text.scan(/"([^"]*)"|([^\s"]+)/)
+        terms = tokens.filter_map { |phrase, _word| phrase&.strip.presence }.map do |phrase|
+          Oni::AdvancedQuery::Nodes::Term.new(field: nil, text: phrase, phrase: true)
+        end
+        words = tokens.filter_map { |_phrase, word| word }
+        terms << Oni::AdvancedQuery::Nodes::Term.new(field: nil, text: words.join(' '), phrase: false) if words.any?
+
+        Oni::AdvancedQuery::Nodes::And.new(operands: terms) if terms.any?
+      end
+
       # The translated query decides what matches. Segment matches are fetched by a separate,
       # always-true clause: one nested inner_hits per query, as OpenSearch rejects duplicate names.
-      def advanced_search(search_options)
-        tree = @advanced_query.tree
+      def query_tree_search(tree, search_options)
         translator = Oni::AdvancedQuery::Translator.new
 
         Searchkick.search('*', **search_options) do |payload|
@@ -315,57 +337,20 @@ module Api
 
           must = [translator.translate(tree)]
           segments_query = translator.segments_query(tree)
-          must << with_segments_clause({ match_all: {} }, segments_query) if segments_query
+          must << segments_inner_hits_clause(segments_query) if segments_query
           payload[:query][:bool][:must] = must
         end
       end
 
-      # Every word must appear somewhere in the Entity; a double-quoted run must appear as a phrase.
-      # An unpaired double quote is ignored. Built here rather than by Searchkick, whose term handling
-      # adds fuzzy matching, needs every word in one field, and treats '*' as match-all.
-      def basic_search(query, search_options)
-        words, phrases = basic_query_terms(query.query)
-        match_all = words.empty? && phrases.empty?
-
-        search = Searchkick.search('*', **search_options) do |payload|
-          next if match_all
-
-          payload[:query][:bool][:must] = with_segments_clause(
-            basic_text_clause(words, phrases, ['*.analyzed']),
-            basic_text_clause(words, phrases, ['segments.text.analyzed'])
-          )
-        end
-
-        search.indices_boost(Collection => 10, Item => 5, Essence => 1)
-      end
-
-      def basic_query_terms(text)
-        tokens = text.scan(/"([^"]*)"|([^\s"]+)/)
-        phrases = tokens.filter_map { |phrase, _word| phrase&.strip.presence }
-        words = tokens.filter_map { |_phrase, word| word }
-
-        [words, phrases]
-      end
-
-      def basic_text_clause(words, phrases, fields)
-        clauses = phrases.map { |phrase| { multi_match: { query: phrase, type: 'phrase', fields:, analyzer: 'searchkick_search2' } } }
-        if words.any?
-          clauses << { multi_match: { query: words.join(' '), type: 'cross_fields', fields:, operator: 'and', analyzer: 'searchkick_search2' } }
-        end
-
-        { bool: { must: clauses } }
-      end
-
-      # Extracted content for structured essences (PDF pages, ELAN annotations) lives in the
-      # nested segments field, out of reach of the top-level text query, so segment matches need
-      # their own nested clause OR-ed alongside it. ignore_unmapped keeps the Collection/Item legs
-      # of the cross-index search working (only Essence maps segments), and inner_hits surfaces
-      # the top matching segments - locations plus highlights - for searchExtra.segments.
-      def with_segments_clause(text_clause, segment_query)
+      # Extracted content for structured essences (PDF pages, ELAN annotations) lives in the nested
+      # segments field. ignore_unmapped keeps the Collection/Item legs of the cross-index search
+      # working (only Essence maps segments), and inner_hits surfaces the top matching segments -
+      # locations plus highlights - for searchExtra.segments.
+      def segments_inner_hits_clause(segment_query)
         {
           bool: {
             should: [
-              text_clause,
+              { match_all: {} },
               {
                 nested: {
                   path: 'segments',
