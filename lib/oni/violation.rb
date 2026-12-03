@@ -4,5 +4,7 @@ module Oni
     def initialize(field:, message:, value: nil, position: nil) = super
 
     def to_h = super.compact
+
+    def full_message = position ? "Invalid #{field} at position #{position}: #{message}" : message
   end
 end

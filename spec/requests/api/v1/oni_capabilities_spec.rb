@@ -24,11 +24,15 @@ describe 'Oni capabilities', type: :request do
     expect(sorts.values).to all(include('label'))
   end
 
-  it 'declares basic search and geo support' do
+  it 'declares basic search, advanced search with its fields, and geo support' do
     get capabilities_path
 
     search = response.parsed_body['search']
-    expect(search['searchTypes']).to eq('basic' => {})
+    expect(search['searchTypes']['basic']).to eq({})
+    expect(search.dig('searchTypes', 'advanced', 'fields').keys).to contain_exactly(
+      'name', 'description', 'identifier', 'collector', 'languages', 'countries', 'text'
+    )
+    expect(search.dig('searchTypes', 'advanced', 'fields').values).to all(match('label' => be_a(String)))
     expect(search['geo']).to eq('supported' => true)
   end
 

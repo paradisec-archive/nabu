@@ -383,6 +383,7 @@ class Item < ApplicationRecord
       languages_with_code: content_language_labels,
       content_languages: content_language_labels,
       subject_languages: subject_languages.map(&:label).uniq,
+      language_labels: (content_languages + subject_languages).map(&:label).uniq,
       countries: countries.map(&:name).uniq,
       country_codes: countries.map(&:code).uniq,
       data_categories: data_categories.map(&:name).uniq,

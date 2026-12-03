@@ -18,7 +18,8 @@ module Oni
     validates :sort, inclusion: { in: SORTS, message: '%{value} is not a valid sort field' }, allow_nil: true
     validates :limit, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 1000 }, allow_nil: true
     validates :offset, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
-    validates :search_type, inclusion: { in: %w[basic advanced], message: '%{value} is not a valid searchType' }, allow_nil: true
+    validates :query, length: { maximum: Oni::AdvancedQuery::Parser::MAX_LENGTH }, if: -> { search_type == 'advanced' }
+    validates :search_type, inclusion: { in: Oni::SearchCapabilities::SEARCH_TYPES.keys, message: '%{value} is not a valid searchType' }, allow_nil: true
 
     def initialize(params)
       permitted = ATTRIBUTES.map { | attr| attr.to_s.camelize(:lower).to_sym }

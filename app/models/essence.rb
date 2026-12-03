@@ -285,6 +285,7 @@ class Essence < ApplicationRecord
       segments: extracted_segments,
 
       languages_with_code: item.content_languages.map(&:label).uniq,
+      language_labels: item.content_languages.map(&:label).uniq,
       countries: item.countries.map(&:name).uniq,
       collector_name: item.collector_name,
 

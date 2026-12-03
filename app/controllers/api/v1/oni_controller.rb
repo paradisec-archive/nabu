@@ -238,6 +238,11 @@ module Api
           return
         end
 
+        if query.search_type == 'advanced'
+          @advanced_query = Oni::AdvancedQuery::Parser.parse(query.query)
+          return render_validation_error(@advanced_query.violations, status: :unprocessable_content) unless @advanced_query.valid?
+        end
+
         @essence_terms_required = essence_terms_required?
 
         filters = transform_filters(query.filters)
@@ -299,13 +304,19 @@ module Api
 
       private
 
-      def advanced_search(query, search_options)
+      # The translated query decides what matches. Segment matches are fetched by a separate,
+      # always-true clause: one nested inner_hits per query, as OpenSearch rejects duplicate names.
+      def advanced_search(_query, search_options)
+        tree = @advanced_query.tree
+        translator = Oni::AdvancedQuery::Translator.new
+
         Searchkick.search('*', **search_options) do |payload|
-          processed_query = query.query.gsub(/ *:/, '.analyzed:').gsub('name.analyzed:', 'title.analyzed:')
-          payload[:query][:bool][:must] = with_segments_clause(
-            { query_string: { query: processed_query } },
-            query_string: { query: processed_query, default_field: 'segments.text.analyzed' }
-          )
+          next if tree.nil?
+
+          must = [translator.translate(tree)]
+          segments_query = translator.segments_query(tree)
+          must << with_segments_clause({ match_all: {} }, segments_query) if segments_query
+          payload[:query][:bool][:must] = must
         end
       end
 
@@ -454,7 +465,7 @@ module Api
           message = source.errors.full_messages.join('; ')
         else
           violations = Array(source)
-          message = violations.map(&:message).join('; ')
+          message = violations.map(&:full_message).join('; ')
         end
 
         error = { code: 'VALIDATION_ERROR', message:, details: { violations: violations.map(&:to_h) }, requestId: request.request_id }

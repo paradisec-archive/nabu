@@ -39,7 +39,31 @@ module Oni
     # Breaks /search ties so paging is stable; /entities breaks them on entities.id.
     SORT_TIE_BREAKER = { field: 'full_identifier_sort', type: 'keyword' }.freeze
 
-    SEARCH_TYPES = { 'basic' => {} }.freeze
+    # index_fields maps each internal entity_type to the index fields the advanced field searches
+    # there; segments also searches extracted-content segments. Both are internal.
+    ADVANCED_FIELDS = {
+      'name' => { label: 'Name', index_fields: { 'Collection' => %w[title], 'Item' => %w[title], 'Essence' => %w[filename] } },
+      'description' => { label: 'Description', index_fields: { 'Collection' => %w[description], 'Item' => %w[description] } },
+      'identifier' => {
+        label: 'Identifier',
+        index_fields: { 'Collection' => %w[full_identifier], 'Item' => %w[full_identifier], 'Essence' => %w[full_identifier] }
+      },
+      'collector' => {
+        label: 'Collector',
+        index_fields: { 'Collection' => %w[collector_name], 'Item' => %w[collector_name], 'Essence' => %w[collector_name] }
+      },
+      'languages' => {
+        label: 'Language',
+        index_fields: { 'Collection' => %w[language_labels], 'Item' => %w[language_labels], 'Essence' => %w[language_labels] }
+      },
+      'countries' => { label: 'Country', index_fields: { 'Collection' => %w[countries], 'Item' => %w[countries], 'Essence' => %w[countries] } },
+      'text' => { label: 'Text', index_fields: { 'Essence' => %w[extracted_text] }, segments: true }
+    }.freeze
+
+    SEARCH_TYPES = {
+      'basic' => {},
+      'advanced' => { fields: ADVANCED_FIELDS.transform_values { |declaration| declaration.slice(:label) } }
+    }.freeze
 
     GEO = { supported: true }.freeze
 
