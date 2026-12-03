@@ -70,10 +70,10 @@ module Oni
     # Only these filter types accept range syntax; a range on any other type is a 400.
     RANGE_TYPES = %w[date number].freeze
 
-    # Internal keys, never published: index_field names the index field where it differs from the
-    # public filter key; facet: false makes a filter-only field.
+    # Internal keys, never published: index_field names the index field filters match where it differs
+    # from the public filter key; facet: false makes a filter-only field.
     FILTERS = {
-      'languages_with_code' => { type: 'string', label: 'Language' },
+      'languages_with_code' => { type: 'string', label: 'Language', index_field: :language_codes },
       'countries' => { type: 'string', label: 'Country' },
       'collector_name' => { type: 'string', label: 'Collector' },
       'access_condition_name' => { type: 'string', label: 'Access conditions' },

@@ -270,7 +270,7 @@ module Api
           }
         end
 
-        @facets = Oni::Facets.new(query.facet_size)
+        @facets = Oni::Facets.new(query.facet_size, collection_id: ->(identifier) { repository_collection_url(collection_identifier: identifier) })
 
         body_aggs = @facets.body_aggs
         if query.geohash_precision
@@ -426,6 +426,17 @@ module Api
 
         if f['entity_type'].is_a?(Array)
           f['entity_type'] = f['entity_type'].map { |v| Oni::EntityType.normalise(v) }
+        end
+
+        if f['rootCollection'].is_a?(Array)
+          prefix = repository_collection_url(collection_identifier: 'x').delete_suffix('x')
+          f['rootCollection'] = f['rootCollection'].map { |id| id.delete_prefix(prefix) }
+        end
+
+        Oni::SearchCapabilities::FILTERS.each do |key, declaration|
+          next if Oni::SearchCapabilities::RANGE_FILTERS.key?(key) || !declaration[:index_field] || !f.key?(key)
+
+          f[declaration[:index_field]] = f.delete(key)
         end
 
         and_clauses = []

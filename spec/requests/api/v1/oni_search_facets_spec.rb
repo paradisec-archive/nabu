@@ -42,6 +42,32 @@ describe 'Oni search facets', :no_catalog_upload, :search, type: :request do
     end
   end
 
+  describe 'rootCollection' do
+    let(:twin) { create(:collection, :reindex, identifier: 'TWIN', title: collection.title) }
+
+    before do
+      create(:item, :reindex, collection:, identifier: 'FIRST')
+      create(:item, :reindex, collection: twin, identifier: 'SECOND')
+    end
+
+    it 'names buckets by collection Entity id and labels them with identifier and title, one per collection' do
+      post search_path, params: { query: '', filters: { entity_type: ['Item'] } }
+
+      expect(facet('rootCollection')).to contain_exactly(
+        { 'name' => "http://catalog.paradisec.org.au/repository/#{collection.identifier}", 'label' => "#{collection.identifier} - #{collection.title}", 'count' => 1 },
+        { 'name' => 'http://catalog.paradisec.org.au/repository/TWIN', 'label' => "TWIN - #{collection.title}", 'count' => 1 }
+      )
+      expect_facets_valid
+    end
+
+    it "filters on a bucket name, the same id as an Entity's rootCollection" do
+      post search_path, params: { query: '', filters: { entity_type: ['Item'], rootCollection: ['http://catalog.paradisec.org.au/repository/TWIN'] } }
+
+      expect(item_identifiers).to contain_exactly('SECOND')
+      expect(response.parsed_body['entities'].first.dig('rootCollection', 'id')).to eq('http://catalog.paradisec.org.au/repository/TWIN')
+    end
+  end
+
   describe 'facet sizes' do
     before do
       11.times do |n|

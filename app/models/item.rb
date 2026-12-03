@@ -283,7 +283,8 @@ class Item < ApplicationRecord
     %w[full_identifier identifier title collector_sortname created_at updated_at language countries essences_count]
   end
 
-  searchkick geo_shape: [:bounds], locations: [:location], word_start: %i[identifier full_identifier collection_identifier], deep_paging: true
+  searchkick geo_shape: [:bounds], locations: [:location], word_start: %i[identifier full_identifier collection_identifier], deep_paging: true,
+             merge_mappings: true, mappings: { properties: Language::SEARCH_MAPPINGS }
 
   def self.search_includes
     includes = %i[
@@ -304,7 +305,7 @@ class Item < ApplicationRecord
   end
 
   def self.search_agg_fields
-    %i[content_languages countries collector_name encodingFormat rootCollection entity_type]
+    %i[content_languages countries collector_name encodingFormat entity_type]
   end
 
   def self.search_text_fields
@@ -381,6 +382,7 @@ class Item < ApplicationRecord
       university_name:,
       operator_name:,
       languages_with_code: content_language_labels,
+      **Language.search_data(content_languages),
       content_languages: content_language_labels,
       subject_languages: subject_languages.map(&:label).uniq,
       language_labels: (content_languages + subject_languages).map(&:label).uniq,
@@ -393,7 +395,8 @@ class Item < ApplicationRecord
 
       # Oni
       encodingFormat: essences.map(&:mimetype).uniq,
-      rootCollection: "#{collection.identifier} - #{collection.title}",
+      rootCollection: collection.identifier,
+      root_collection_label: collection.facet_label,
 
       external:,
       private: !public?,

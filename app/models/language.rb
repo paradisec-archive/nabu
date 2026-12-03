@@ -70,6 +70,13 @@ class Language < ApplicationRecord
 
   SPECIAL_CODES = %w[mul und zxx].freeze
 
+  # Index mappings for the Oni Language facet. language_facet is nested so each value keeps its label;
+  # language_codes is the flat copy filters match, kept unanalysed so a code isn't searchable text.
+  SEARCH_MAPPINGS = {
+    language_facet: { type: 'nested', properties: { value: { type: 'keyword' }, label: { type: 'keyword' } } },
+    language_codes: { type: 'keyword' }
+  }.freeze
+
   has_paper_trail
 
   after_update_commit :reindex_tagged_records, if: -> { saved_changes.keys.intersect?(LABEL_ATTRIBUTES) }
@@ -117,10 +124,24 @@ class Language < ApplicationRecord
     source_definition&.identifier
   end
 
+  # A Code is unique only within its Source.
+  def qualified_code
+    "#{source_identifier}:#{code}"
+  end
+
+  # One entry per Language, so a nested count is a record count.
+  def self.search_data(languages)
+    languages = languages.uniq
+    {
+      language_facet: languages.map { |language| { value: language.qualified_code, label: language.label } },
+      language_codes: languages.map(&:qualified_code)
+    }
+  end
+
   # OLAC's controlled vocabulary is ISO 639 only and olac:code is typed to it, so a Language from
   # any other Source is named in the element's text instead, carrying its own Source and Code.
   def olac_text
-    "#{name} [#{source_identifier}:#{code}]"
+    "#{name} [#{qualified_code}]"
   end
 
   has_many :countries_languages

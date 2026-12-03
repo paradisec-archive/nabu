@@ -90,7 +90,7 @@ describe 'Oni basic search', :no_catalog_upload, :search, type: :request do
       body = response.parsed_body
       expect(body['entities']).to eq([])
       expect(body['total']).to eq(2)
-      expect(body.dig('facets', 'entity_type')).to contain_exactly({ 'name' => 'Collection', 'count' => 2 })
+      expect(body.dig('facets', 'entity_type')).to contain_exactly({ 'name' => 'http://pcdm.org/models#Collection', 'label' => 'Collection', 'count' => 2 })
       expect(body['incompleteFacets']).to eq([])
     end
   end

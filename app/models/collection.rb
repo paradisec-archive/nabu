@@ -213,7 +213,8 @@ class Collection < ApplicationRecord
     CatalogMetadataJob.enqueue_debounced(self, false)
   end
 
-  searchkick geo_shape: [:bounds], locations: [:location], word_start: [:identifier], deep_paging: true
+  searchkick geo_shape: [:bounds], locations: [:location], word_start: [:identifier], deep_paging: true,
+             merge_mappings: true, mappings: { properties: Language::SEARCH_MAPPINGS }
 
   def self.sortable_columns
     %w[identifier title collector_sortname university_name created_at updated_at languages countries]
@@ -240,7 +241,7 @@ class Collection < ApplicationRecord
   end
 
   def self.search_agg_fields
-    %i[languages countries collector_name encodingFormat rootCollection entity_type]
+    %i[languages countries collector_name encodingFormat entity_type]
   end
 
   def self.search_text_fields
@@ -279,11 +280,13 @@ class Collection < ApplicationRecord
       languages: languages.map(&:label).uniq,
       languages_with_code: content_languages.map(&:label).uniq,
       language_labels: (languages + content_languages).map(&:label).uniq,
+      **Language.search_data(content_languages),
       countries: countries.map(&:name).uniq,
 
       # Oni
       encodingFormat: essences.map(&:mimetype).uniq,
-      rootCollection: "#{identifier} - #{title}",
+      rootCollection: identifier,
+      root_collection_label: facet_label,
 
       # Full text plus advanced search
       identifier:,
@@ -393,6 +396,11 @@ class Collection < ApplicationRecord
 
   def access_class
     AccessCondition.access_classification(access_condition)
+  end
+
+  # How the Oni rootCollection facet labels this collection.
+  def facet_label
+    "#{identifier} - #{title}"
   end
 
   def coordinates?
