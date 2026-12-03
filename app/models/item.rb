@@ -429,7 +429,6 @@ class Item < ApplicationRecord
       metadata_exported_on: metadata_exported_on&.to_date,
 
       # Oni
-      collection_title: collection.title,
       access_condition_name: access_condition&.name,
 
       created_at: created_at.to_date,

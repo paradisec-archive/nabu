@@ -465,7 +465,7 @@ describe LanguageRefreshService do
 
   describe 'the in-use Language count', :no_catalog_upload do
     it 'counts the Languages the facet shows and warns once they pass 80% of its cap' do
-      stub_const('Oni::SearchCapabilities::LANGUAGE_FACET_LIMIT', 3)
+      stub_const('Oni::SearchCapabilities::FACET_SIZE', { default: 10, max: 3 })
       content, shared, other_content, collection_only, subject_only = create_list(:language, 5)
       collection = create(:collection, languages: [shared, collection_only])
       create(:item, collection:, content_languages: [content, shared], subject_languages: [subject_only])
@@ -482,7 +482,7 @@ describe LanguageRefreshService do
       refresh.run
 
       body = body_of(ActionMailer::Base.deliveries.sole)
-      expect(body).to include("In-use Languages\n0 of the #{Oni::SearchCapabilities::LANGUAGE_FACET_LIMIT} the language facet holds.")
+      expect(body).to include("In-use Languages\n0 of the #{Oni::SearchCapabilities::FACET_SIZE[:max]} the language facet holds.")
       expect(body).not_to include('WARNING')
     end
   end

@@ -327,7 +327,6 @@ class Collection < ApplicationRecord
       originated_on: created_at.to_date,
 
       # Oni
-      collection_title: title,
       access_condition_name: access_condition&.name,
 
       created_at: created_at.to_date,

@@ -27,17 +27,17 @@ describe 'Oni search filters', :no_catalog_upload, :search, type: :request do
   end
 
   it 'rejects a range object sent to a string filter' do
-    post search_path, params: { query: '', filters: { collection_title: { gte: 'a' } } }
+    post search_path, params: { query: '', filters: { collector_name: { gte: 'a' } } }
 
     expect(response).to have_http_status(:bad_request)
-    expect(response.parsed_body.dig('error', 'message')).to include('collection_title')
+    expect(response.parsed_body.dig('error', 'message')).to include('collector_name')
   end
 
   it 'rejects an array of range objects sent to a string filter' do
-    post search_path, params: { query: '', filters: { collection_title: [{ gte: 'a', lte: 'b' }] } }
+    post search_path, params: { query: '', filters: { collector_name: [{ gte: 'a', lte: 'b' }] } }
 
     expect(response).to have_http_status(:bad_request)
-    expect(response.parsed_body.dig('error', 'message')).to include('collection_title')
+    expect(response.parsed_body.dig('error', 'message')).to include('collector_name')
   end
 
   it 'rejects a range object with unknown keys or no bounds' do

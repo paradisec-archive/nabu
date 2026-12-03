@@ -146,7 +146,7 @@ module LanguageRefresh
     end
 
     def in_use
-      @in_use ||= InUse.new(count: ItemContentLanguage.distinct.count(:language_id), cap: Oni::SearchCapabilities::LANGUAGE_FACET_LIMIT)
+      @in_use ||= InUse.new(count: ItemContentLanguage.distinct.count(:language_id), cap: Oni::SearchCapabilities::FACET_SIZE[:max])
     end
 
     private

@@ -290,7 +290,6 @@ class Essence < ApplicationRecord
 
       encodingFormat: [mimetype],
       rootCollection: "#{item.collection.identifier} - #{item.collection.title}",
-      collection_title: item.collection.title,
 
       private: item.private? || item.collection.private?,
       collector_id: item.collector_id,

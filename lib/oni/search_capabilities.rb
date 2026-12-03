@@ -46,26 +46,28 @@ module Oni
     # Only these filter types accept range syntax; a range on any other type is a 400.
     RANGE_TYPES = %w[date number].freeze
 
-    # index_field names the field in the search indices where it differs from the public filter
-    # key. It is internal: /capabilities publishes type and label only.
+    # Internal keys, never published: index_field names the index field where it differs from the
+    # public filter key; facet: false makes a filter-only field.
     FILTERS = {
       'languages_with_code' => { type: 'string', label: 'Language' },
       'countries' => { type: 'string', label: 'Country' },
       'collector_name' => { type: 'string', label: 'Collector' },
-      'collection_title' => { type: 'string', label: 'Collection' },
       'access_condition_name' => { type: 'string', label: 'Access conditions' },
       'encodingFormat' => { type: 'string', label: 'Media type' },
       'rootCollection' => { type: 'string', label: 'Root collection' },
       'originatedOn' => { type: 'date', label: 'Date originated', index_field: :originated_on },
       'entity_type' => { type: 'string', label: 'Entity type' },
-      'full_identifier' => { type: 'string', label: 'Identifier' }
+      'full_identifier' => { type: 'string', label: 'Identifier', facet: false }
     }.freeze
 
-    LANGUAGE_FACET_LIMIT = 10_000
+    FACET_SIZE = { default: 10, max: 10_000 }.freeze
 
     DECLARED_FILTERS = FILTERS.transform_values { |declaration| declaration.slice(:type, :label) }.freeze
 
-    FACETS = FILTERS.transform_values { |declaration| declaration.slice(:label) }.freeze
+    FACETS = FILTERS.reject { |_key, declaration| declaration[:facet] == false }.transform_values { |declaration| declaration.slice(:label) }.freeze
+
+    # The facets a request's facetSize may name; date facets always return every year.
+    STRING_FACETS = FACETS.keys.select { |key| FILTERS.dig(key, :type) == 'string' }.freeze
 
     # The filters accepting range syntax, mapped to the field to query in the indices.
     RANGE_FILTERS = FILTERS

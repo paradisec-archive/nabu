@@ -9,6 +9,7 @@
   search: {
     searchTypes: Oni::SearchCapabilities::SEARCH_TYPES,
     geo: Oni::SearchCapabilities::GEO,
+    facetSize: Oni::SearchCapabilities::FACET_SIZE,
     filters: Oni::SearchCapabilities::DECLARED_FILTERS,
     facets: Oni::SearchCapabilities::FACETS
   }

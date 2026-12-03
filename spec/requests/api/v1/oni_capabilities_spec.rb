@@ -32,6 +32,17 @@ describe 'Oni capabilities', type: :request do
     expect(search['geo']).to eq('supported' => true)
   end
 
+  it 'declares facet sizes, and no facets for collection_title or full_identifier' do
+    get capabilities_path
+
+    search = response.parsed_body['search']
+    expect(search['facetSize']).to eq('default' => 10, 'max' => 10_000)
+    expect_valid_against_schema(search['facetSize'], 'FacetSizeCapability')
+    expect(search['facets'].keys).not_to include('collection_title', 'full_identifier')
+    expect(search['filters'].keys).not_to include('collection_title')
+    expect(search['filters']['full_identifier']).to eq('type' => 'string', 'label' => 'Identifier')
+  end
+
   it 'declares sorts that conform to the RO-Crate API 0.5.0 schema' do
     get capabilities_path
 

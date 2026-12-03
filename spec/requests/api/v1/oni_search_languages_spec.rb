@@ -40,15 +40,16 @@ describe 'Oni search language facet', :no_catalog_upload, :search, type: :reques
     expect(item_identifiers).to contain_exactly('GLOTTOLOG')
   end
 
-  it 'caps the facet at 10,000 buckets' do
+  it 'returns up to 10,000 buckets when facetSize asks for the maximum' do
     Language.insert_all!(Array.new(10_001) { |n| { source: 'glottolog', code: format('m%03d%04d', n / 10_000, n % 10_000), name: "Many #{n}" } })
     many = Language.where('code LIKE ?', 'm00%').pluck(:id)
     item = create(:item, collection:, identifier: 'MANY', content_languages: [iso])
     ItemContentLanguage.insert_all!(many.map { |language_id| { item_id: item.id, language_id: } })
     item.reload.reindex(refresh: true)
 
-    post search_path, params: { query: '', filters: { entity_type: ['Item'] } }
+    post search_path, params: { query: '', filters: { entity_type: ['Item'] }, facetSize: { languages_with_code: 10_000 } }, as: :json
 
     expect(language_buckets.size).to eq(10_000)
+    expect(response.parsed_body['incompleteFacets']).to eq(['languages_with_code'])
   end
 end

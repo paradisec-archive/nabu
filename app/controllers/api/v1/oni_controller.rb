@@ -265,25 +265,13 @@ module Api
           }
         end
 
-        aggs = {
-          collection_title: {},
-          access_condition_name: {},
-          languages_with_code: { limit: Oni::SearchCapabilities::LANGUAGE_FACET_LIMIT },
-          countries: {},
-          collector_name: {},
-          encodingFormat: {},
-          rootCollection: {},
-          originatedOn: { date_histogram: { field: 'originated_on', calendar_interval: 'year', format: 'yyyy', min_doc_count: 1 } },
-          entity_type: {},
-          full_identifier: {}
-        }
+        @facets = Oni::Facets.new(query.facet_size)
 
-        body_options = { track_total_hits: true }
+        body_aggs = @facets.body_aggs
         if query.geohash_precision
-          body_options[:aggs] = {
-            location: { geohash_grid: { precision: query.geohash_precision, field: 'location' } }
-          }
+          body_aggs = body_aggs.merge(location: { geohash_grid: { precision: query.geohash_precision, field: 'location' } })
         end
+        body_options = { track_total_hits: true, aggs: body_aggs }
 
         #  TODO use new search DSL
         params = {
@@ -297,7 +285,7 @@ module Api
           offset: query.offset,
           order: search_order(query),
           where:,
-          aggs:,
+          aggs: @facets.searchkick_aggs,
           body_options:,
           highlight: { tag: HIGHLIGHT_TAG }
         }

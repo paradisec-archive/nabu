@@ -1,5 +1,3 @@
-aggs = @search.aggs.reject { |agg| agg == 'location' }
-
 result = {
   total: @search.total_count,
   searchTime: @search.took,
@@ -7,21 +5,13 @@ result = {
     entity, highlights = value
     hit = @search.hits[index]
     render(partial: 'entity', locals: { entity: entity.entity, highlights:, hit:, score: hit.dig('_score'), essence_terms_required: @essence_terms_required })
-  end,
-  facets: aggs.to_h do |name, agg|
-    buckets = agg['buckets'].map do |bucket|
-      key = name == 'entity_type' ? Oni::EntityType.to_public(bucket['key']) : bucket['key']
-
-      { name: key, count: bucket['doc_count'] }
-    end
-
-    [name, buckets]
   end
 }
+result.merge!(@facets.render(@search.aggs || {}))
 
-location_agg = @search.aggs.find { |agg| agg[0] == 'location' }
+location_agg = @search.aggs&.dig('location')
 if location_agg
-  result[:geohashGrid] = location_agg[1]['buckets'].to_h { |item| [item['key'], item['doc_count']] }
+  result[:geohashGrid] = location_agg['buckets'].to_h { |item| [item['key'], item['doc_count']] }
 end
 
 result
