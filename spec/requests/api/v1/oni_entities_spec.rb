@@ -56,6 +56,17 @@ describe 'Oni entities sorting', :no_catalog_upload, type: :request do
     end
   end
 
+  it 'lists the files of the item named by memberOf' do
+    item = create(:item, collection:)
+    essence = create(:essence, item:, size: 1_234)
+    create(:essence, item: create(:item, collection:), size: 1_234)
+
+    get entities_path, params: { memberOf: repository_item_url(collection, item) }
+
+    expect(response).to have_http_status(:ok)
+    expect(entity_ids(response)).to eq([repository_essence_url(collection, item, essence.filename)])
+  end
+
   # Inserted out of identifier order, so ties must fall back to creation order (entities.id).
   {
     'originatedOn' => { originated_on: Date.new(1965, 3, 1) },

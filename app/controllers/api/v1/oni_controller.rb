@@ -36,20 +36,14 @@ module Api
         entities = Entity.accessible_by(current_ability)
 
         if query.member_of
-          member_of = collection_identifier_from(query.member_of)
-          entity_type = 'Item' if member_of
+          members = members_of(query.member_of)
 
-          unless entity_type
-            member_of = query.member_of.match(repository_collection_url(collection_identifier: '(.*)', item_identifier: '(.*)'))&.[](1)
-            entity_type = 'Essence' if member_of
-          end
-
-          unless member_of
+          unless members
             render_api_error('VALIDATION_ERROR', 'Invalid memberOf parameter', :bad_request)
             return
           end
 
-          entities = entities.where(member_of: member_of.sub('/', '-'), entity_type:)
+          entities = entities.where(members)
         end
 
         internal_type = Oni::EntityType.from_pcdm(query.entity_type)
@@ -170,14 +164,14 @@ module Api
         files = Entity.accessible_by(current_ability).where(entity_type: 'Essence')
 
         if query.member_of
-          member_of = collection_identifier_from(query.member_of)
+          members = members_of(query.member_of)
 
-          unless member_of
+          unless members
             render_api_error('VALIDATION_ERROR', 'Invalid memberOf parameter', :bad_request)
             return
           end
 
-          files = files.where(member_of: member_of.sub('/', '-'))
+          files = files.where(members)
         end
 
         @total = files.count
@@ -468,11 +462,25 @@ module Api
       end
 
       def collection_urls
-        @collection_urls ||= Oni::CollectionUrls.new(repository_collection_url(collection_identifier: Oni::CollectionUrls::IDENTIFIER))
+        identifier = Oni::CollectionUrls::IDENTIFIER
+        @collection_urls ||= Oni::CollectionUrls.new(
+          collection: repository_collection_url(collection_identifier: identifier),
+          item: repository_item_url(collection_identifier: identifier, item_identifier: identifier)
+        )
       end
 
       def collection_identifier_from(url)
         collection_urls.collection_identifier_from(url)
+      end
+
+      # The entities directly under a memberOf URL, as where conditions: a collection's items or an
+      # item's essences. nil when the URL names neither.
+      def members_of(url)
+        if (collection_identifier = collection_identifier_from(url))
+          { member_of: collection_identifier, entity_type: 'Item' }
+        elsif (identifiers = collection_urls.item_identifiers_from(url))
+          { member_of: identifiers.join('-'), entity_type: 'Essence' }
+        end
       end
 
       def render_api_error(code, message, status)
