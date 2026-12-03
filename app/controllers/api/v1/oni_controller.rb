@@ -36,20 +36,20 @@ module Api
         entities = Entity.accessible_by(current_ability)
 
         if query.member_of
-          md = query.member_of.match(repository_collection_url(collection_identifier: '(.*)'))
-          entity_type = 'Item' if md
+          member_of = collection_identifier_from(query.member_of)
+          entity_type = 'Item' if member_of
 
           unless entity_type
-            md = query.member_of.match(repository_collection_url(collection_identifier: '(.*)', item_identifier: '(.*)'))
-            entity_type = 'Essence' if md
+            member_of = query.member_of.match(repository_collection_url(collection_identifier: '(.*)', item_identifier: '(.*)'))&.[](1)
+            entity_type = 'Essence' if member_of
           end
 
-          unless md
+          unless member_of
             render_api_error('VALIDATION_ERROR', 'Invalid memberOf parameter', :bad_request)
             return
           end
 
-          entities = entities.where(member_of: md[1].sub('/', '-'), entity_type:)
+          entities = entities.where(member_of: member_of.sub('/', '-'), entity_type:)
         end
 
         internal_type = Oni::EntityType.from_pcdm(query.entity_type)
@@ -170,14 +170,14 @@ module Api
         files = Entity.accessible_by(current_ability).where(entity_type: 'Essence')
 
         if query.member_of
-          md = query.member_of.match(repository_collection_url(collection_identifier: '(.*)'))
+          member_of = collection_identifier_from(query.member_of)
 
-          unless md
+          unless member_of
             render_api_error('VALIDATION_ERROR', 'Invalid memberOf parameter', :bad_request)
             return
           end
 
-          files = files.where(member_of: md[1].sub('/', '-'))
+          files = files.where(member_of: member_of.sub('/', '-'))
         end
 
         @total = files.count
@@ -270,7 +270,7 @@ module Api
           }
         end
 
-        @facets = Oni::Facets.new(query.facet_size, collection_id: ->(identifier) { repository_collection_url(collection_identifier: identifier) })
+        @facets = Oni::Facets.new(query.facet_size, collection_urls:)
 
         body_aggs = @facets.body_aggs
         if query.geohash_precision
@@ -409,17 +409,12 @@ module Api
       def transform_filters(filters)
         f = filters.dup
 
-        if f['entity_type'].is_a?(Array)
-          f['entity_type'] = f['entity_type'].map { |v| Oni::EntityType.normalise(v) }
-        end
-
-        if f['rootCollection'].is_a?(Array)
-          prefix = repository_collection_url(collection_identifier: 'x').delete_suffix('x')
-          f['rootCollection'] = f['rootCollection'].map { |id| id.delete_prefix(prefix) }
-        end
-
         Oni::SearchCapabilities::FILTERS.each do |key, declaration|
-          next if Oni::SearchCapabilities::RANGE_FILTERS.key?(key) || !declaration[:index_field] || !f.key?(key)
+          next unless f.key?(key)
+
+          codec = declaration[:codec]
+          f[key] = f[key].map { |name| codec.indexed_value(name, collection_urls) } if codec && f[key].is_a?(Array)
+          next if Oni::SearchCapabilities::RANGE_FILTERS.key?(key) || !declaration[:index_field]
 
           f[declaration[:index_field]] = f.delete(key)
         end
@@ -472,6 +467,14 @@ module Api
         errors.map { |error| Oni::Violation.new(field: error.attribute.to_s.camelize(:lower), message: error.message) }
       end
 
+      def collection_urls
+        @collection_urls ||= Oni::CollectionUrls.new(repository_collection_url(collection_identifier: Oni::CollectionUrls::IDENTIFIER))
+      end
+
+      def collection_identifier_from(url)
+        collection_urls.collection_identifier_from(url)
+      end
+
       def render_api_error(code, message, status)
         render json: { error: { code:, message:, requestId: request.request_id } }, status:
       end
@@ -513,10 +516,10 @@ module Api
       end
 
       def check_for_collection
-        md = params[:id].match(repository_collection_url(collection_identifier: '(.*)'))
-        return false unless md
+        identifier = collection_identifier_from(params[:id])
+        return false unless identifier
 
-        @data = Collection.find_by(identifier: md[1])
+        @data = Collection.find_by(identifier:)
         return false unless @data
 
         authorize! :read, @data

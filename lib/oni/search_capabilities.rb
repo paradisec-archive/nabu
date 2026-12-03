@@ -71,16 +71,24 @@ module Oni
     RANGE_TYPES = %w[date number].freeze
 
     # Internal keys, never published: index_field names the index field filters match where it differs
-    # from the public filter key; facet: false makes a filter-only field.
+    # from the public filter key. facet: false makes a filter-only field; a facet hash aggregates field
+    # (nested under nested, for several values per record) and labels each value from label_field.
+    # codec: a FilterCodecs module, for facet names that aren't the indexed values.
     FILTERS = {
-      'languages_with_code' => { type: 'string', label: 'Language', index_field: :language_codes },
+      'languages_with_code' => {
+        type: 'string', label: 'Language', index_field: :language_codes,
+        facet: { nested: 'language_facet', field: 'language_facet.value', label_field: 'language_facet.label' }
+      },
       'countries' => { type: 'string', label: 'Country' },
       'collector_name' => { type: 'string', label: 'Collector' },
       'access_condition_name' => { type: 'string', label: 'Access conditions' },
       'encodingFormat' => { type: 'string', label: 'Media type' },
-      'rootCollection' => { type: 'string', label: 'Root collection' },
+      'rootCollection' => {
+        type: 'string', label: 'Root collection',
+        facet: { field: 'rootCollection', label_field: 'root_collection_label' }, codec: FilterCodecs::RootCollection
+      },
       'originatedOn' => { type: 'date', label: 'Date originated', index_field: :originated_on },
-      'entity_type' => { type: 'string', label: 'Entity type' },
+      'entity_type' => { type: 'string', label: 'Entity type', codec: FilterCodecs::EntityType },
       'full_identifier' => { type: 'string', label: 'Identifier', facet: false }
     }.freeze
 
