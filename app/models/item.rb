@@ -283,7 +283,8 @@ class Item < ApplicationRecord
     %w[full_identifier identifier title collector_sortname created_at updated_at language countries essences_count]
   end
 
-  searchkick geo_shape: [:bounds], locations: [:location], word_start: %i[identifier full_identifier collection_identifier], deep_paging: true
+  searchkick geo_shape: [:bounds], locations: [:location], word_start: %i[identifier full_identifier collection_identifier], deep_paging: true,
+             merge_mappings: true, mappings: { properties: Language::SEARCH_MAPPINGS }
 
   def self.search_includes
     includes = %i[
@@ -304,7 +305,7 @@ class Item < ApplicationRecord
   end
 
   def self.search_agg_fields
-    %i[content_languages countries collector_name encodingFormat rootCollection entity_type]
+    %i[content_languages countries collector_name encodingFormat entity_type]
   end
 
   def self.search_text_fields
@@ -352,6 +353,7 @@ class Item < ApplicationRecord
     collection_admin_ids = collection.admins.map(&:id)
     collection_user_ids = collection.users.map(&:id)
     content_language_labels = content_languages.map(&:label).uniq
+    subject_language_labels = subject_languages.map(&:label).uniq
 
     data = {
       # Full text plus advanced search
@@ -381,8 +383,9 @@ class Item < ApplicationRecord
       university_name:,
       operator_name:,
       languages_with_code: content_language_labels,
+      **Language.search_data(content_languages, labelled: content_languages + subject_languages),
       content_languages: content_language_labels,
-      subject_languages: subject_languages.map(&:label).uniq,
+      subject_languages: subject_language_labels,
       countries: countries.map(&:name).uniq,
       country_codes: countries.map(&:code).uniq,
       data_categories: data_categories.map(&:name).uniq,
@@ -392,7 +395,8 @@ class Item < ApplicationRecord
 
       # Oni
       encodingFormat: essences.map(&:mimetype).uniq,
-      rootCollection: "#{collection.identifier} - #{collection.title}",
+      rootCollection: collection.identifier,
+      root_collection_label: collection.facet_label,
 
       external:,
       private: !public?,
@@ -429,15 +433,14 @@ class Item < ApplicationRecord
       metadata_exported_on: metadata_exported_on&.to_date,
 
       # Oni
-      collection_title: collection.title,
       access_condition_name: access_condition&.name,
 
       created_at: created_at.to_date,
       updated_at: updated_at.to_date
     }
 
-    if north_limit
-        data[:location] = { lng: center_coordinate[0], lat: center_coordinate[1] }
+    if coordinates?
+        data[:location] = { lon: center_coordinate[0], lat: center_coordinate[1] }
         if north_limit == south_limit && east_limit == west_limit
           # TODO: SHould this be allowed in the data?
           data[:bounds] = { type: 'point', coordinates: [west_limit, north_limit] }
@@ -696,15 +699,7 @@ class Item < ApplicationRecord
   def center_coordinate
     return [] unless coordinates?
 
-    lng = if east_limit < west_limit
-            180 + ((west_limit + east_limit) / 2)
-    else
-            (west_limit + east_limit) / 2
-    end
-
-    lat = (north_limit + south_limit) / 2
-
-    [lng, lat]
+    [center_longitude, (north_limit + south_limit) / 2]
   end
 
   def as_geo_json(url)

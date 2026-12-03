@@ -54,4 +54,17 @@ describe 'Oni files listing', :no_catalog_upload, type: :request do
     expect(item_queries).to be <= 1
     expect(collection_queries).to be <= 1
   end
+
+  it 'lists only the files of the item named by memberOf, and none for a collection' do
+    essence, other = create_essences(2)
+
+    get files_path, params: { memberOf: repository_item_url(essence.item.collection, essence.item) }
+
+    expect(response.parsed_body['files'].pluck('filename')).to eq([essence.filename])
+
+    get files_path, params: { memberOf: repository_collection_url(other.item.collection) }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['total']).to eq(0)
+  end
 end

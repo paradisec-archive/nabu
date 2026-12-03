@@ -48,28 +48,6 @@
     },
     "topNavItems": [],
     "search": {
-      "sorting": [
-        {
-          "value": "relevance",
-          "label": "Relevance"
-        },
-        {
-          "value": "originatedOn",
-          "label": "Date"
-        },
-        {
-          "value": "name",
-          "label": "Title"
-        },
-        {
-          "value": "id",
-          "label": "ID"
-        }
-      ],
-      "default": {
-        "sorting": "relevance",
-        "ordering": "desc"
-      },
       "searchDetails": [
         {
           "field": "language",
@@ -265,13 +243,6 @@
         "help": "The media type."
       }
     ],
-    "searchFields": {
-      "name": "Name",
-      "description": "Description",
-      "languages": "Language",
-      "countries": "Country",
-      "text": "Text"
-    },
     "mapConfig": {
       "boundingBox": {
         "topRight": {

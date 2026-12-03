@@ -103,4 +103,18 @@ describe Collection, type: :model do
       end
     end
   end
+
+  describe 'search location', :no_catalog_upload do
+    it 'indexes no location for a zero bounding box' do
+      collection = create(:collection, north_limit: 0.0, south_limit: 0.0, west_limit: 0.0, east_limit: 0.0)
+
+      expect(collection.search_data).not_to include(:location, :bounds)
+    end
+
+    it 'indexes the centre of a bounding box' do
+      collection = create(:collection, north_limit: -10.0, south_limit: -20.0, west_limit: 140.0, east_limit: 150.0)
+
+      expect(collection.search_data[:location]).to eq(lon: 145.0, lat: -15.0)
+    end
+  end
 end

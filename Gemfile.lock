@@ -135,7 +135,7 @@ GEM
     bindex (0.8.1)
     bootsnap (1.26.1)
       msgpack (~> 1.5)
-    brakeman (8.1.0)
+    brakeman (8.1.1)
       racc
     builder (3.3.0)
     bundler-audit (0.9.3)
@@ -353,6 +353,7 @@ GEM
     parser (3.3.14.0)
       ast (~> 2.4.1)
       racc
+    parslet (2.0.0)
     pp (0.6.4)
       prettyprint
     prettyprint (0.2.1)
@@ -624,6 +625,7 @@ DEPENDENCIES
   opensearch-ruby
   paper_trail
   parallel_tests
+  parslet (~> 2.0)
   propshaft
   puma (>= 5.0)
   rack-cors

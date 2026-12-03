@@ -213,7 +213,8 @@ class Collection < ApplicationRecord
     CatalogMetadataJob.enqueue_debounced(self, false)
   end
 
-  searchkick geo_shape: [:bounds], locations: [:location], word_start: [:identifier], deep_paging: true
+  searchkick geo_shape: [:bounds], locations: [:location], word_start: [:identifier], deep_paging: true,
+             merge_mappings: true, mappings: { properties: Language::SEARCH_MAPPINGS }
 
   def self.sortable_columns
     %w[identifier title collector_sortname university_name created_at updated_at languages countries]
@@ -240,7 +241,7 @@ class Collection < ApplicationRecord
   end
 
   def self.search_agg_fields
-    %i[languages countries collector_name encodingFormat rootCollection entity_type]
+    %i[languages countries collector_name encodingFormat entity_type]
   end
 
   def self.search_text_fields
@@ -278,11 +279,13 @@ class Collection < ApplicationRecord
       field_of_research: field_of_research_name,
       languages: languages.map(&:label).uniq,
       languages_with_code: content_languages.map(&:label).uniq,
+      **Language.search_data(content_languages, labelled: languages + content_languages),
       countries: countries.map(&:name).uniq,
 
       # Oni
       encodingFormat: essences.map(&:mimetype).uniq,
-      rootCollection: "#{identifier} - #{title}",
+      rootCollection: identifier,
+      root_collection_label: facet_label,
 
       # Full text plus advanced search
       identifier:,
@@ -327,14 +330,13 @@ class Collection < ApplicationRecord
       originated_on: created_at.to_date,
 
       # Oni
-      collection_title: title,
       access_condition_name: access_condition&.name,
 
       created_at: created_at.to_date,
       updated_at: updated_at.to_date
     }
 
-    if north_limit
+    if coordinates?
       data[:location] = { lon: center_coordinate(0)[:lng], lat: center_coordinate(0)[:lat] }
         if north_limit == south_limit && east_limit == west_limit
           # TODO: SHould this be allowed in the data?
@@ -395,6 +397,11 @@ class Collection < ApplicationRecord
     AccessCondition.access_classification(access_condition)
   end
 
+  # How the Oni rootCollection facet labels this collection.
+  def facet_label
+    "#{identifier} - #{title}"
+  end
+
   def coordinates?
     (north_limit && north_limit != 0) ||
       (south_limit && south_limit != 0) ||
@@ -405,18 +412,9 @@ class Collection < ApplicationRecord
   def center_coordinate(item_counts)
     return unless coordinates?
 
-    long = if east_limit < west_limit
-      adjusted_east = east_limit + 360
-      center_lng = ((adjusted_east + west_limit) / 2.0) % 360
-      center_lng -= 360 if center_lng > 180  # Normalize back to [-180, 180]
-      center_lng
-    else
-             (west_limit + east_limit) / 2
-    end
-
     {
       lat: (north_limit + south_limit) / 2,
-      lng: long,
+      lng: center_longitude,
       title:,
       id: identifier,
       items: item_counts[id]

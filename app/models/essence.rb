@@ -90,7 +90,8 @@ class Essence < ApplicationRecord
                      start_ms: { type: 'long' },
                      end_ms: { type: 'long' }
                    }
-                 }
+                 },
+                 **Language::SEARCH_MAPPINGS
                }
              }
 
@@ -264,6 +265,8 @@ class Essence < ApplicationRecord
   end
 
   def search_data
+    content_language_labels = item.content_languages.map(&:label).uniq
+
     {
       entity_type: 'Essence',
       id:,
@@ -284,13 +287,14 @@ class Essence < ApplicationRecord
       extracted_text:,
       segments: extracted_segments,
 
-      languages_with_code: item.content_languages.map(&:label).uniq,
+      languages_with_code: content_language_labels,
+      **Language.search_data(item.content_languages),
       countries: item.countries.map(&:name).uniq,
       collector_name: item.collector_name,
 
       encodingFormat: [mimetype],
-      rootCollection: "#{item.collection.identifier} - #{item.collection.title}",
-      collection_title: item.collection.title,
+      rootCollection: item.collection.identifier,
+      root_collection_label: item.collection.facet_label,
 
       private: item.private? || item.collection.private?,
       collector_id: item.collector_id,
@@ -334,7 +338,7 @@ class Essence < ApplicationRecord
   end
 
   def self.search_agg_fields
-    %i[languages_with_code countries collector_name encodingFormat rootCollection entity_type]
+    %i[languages_with_code countries collector_name encodingFormat entity_type]
   end
 
   def self.search_text_fields

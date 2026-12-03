@@ -2,23 +2,24 @@ module Oni
   class SearchValidator
     include ActiveModel::Validations
 
-    # NOTE: We remap name to title below to match the database column
-    SORT_FIELDS = %w[id name title relevance originated_on created_at updated_at].freeze
+    SORTS = [Oni::SearchCapabilities::RELEVANCE_SORT, *Oni::SearchCapabilities::SEARCH_SORT_FIELDS.keys].freeze
     ORDER_FIELDS = %w[asc desc].freeze
 
-    ATTRIBUTES = %i[search_type query filters bounding_box geohash_precision limit offset order sort].freeze
+    ATTRIBUTES = %i[search_type query filters facet_size bounding_box geohash_precision limit offset order sort].freeze
     attr_accessor(*ATTRIBUTES)
 
     validate :validate_filters
+    validate :validate_facet_size
     validate :validate_bounding_box
     validate :validate_entity_type_filter
     validates :geohash_precision, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 12 }, allow_nil: true
 
     validates :order, inclusion: { in: ORDER_FIELDS, message: '%{value} is not a valid order' }, allow_nil: true
-    validates :sort, inclusion: { in: SORT_FIELDS, message: '%{value} is not a valid sort field' }, allow_nil: true
-    validates :limit, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 1000 }, allow_nil: true
+    validates :sort, inclusion: { in: SORTS, message: '%{value} is not a valid sort field' }, allow_nil: true
+    validates :limit, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 1000 }, allow_nil: true
     validates :offset, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
-    validates :search_type, inclusion: { in: %w[basic advanced], message: '%{value} is not a valid searchType' }, allow_nil: true
+    validates :query, length: { maximum: Oni::AdvancedQuery::Parser::MAX_LENGTH }, if: -> { search_type == 'advanced' }
+    validates :search_type, inclusion: { in: Oni::SearchCapabilities::SEARCH_TYPES.keys, message: '%{value} is not a valid searchType' }, allow_nil: true
 
     def initialize(params)
       permitted = ATTRIBUTES.map { | attr| attr.to_s.camelize(:lower).to_sym }
@@ -29,8 +30,8 @@ module Oni
       # the spec requires undeclared keys to be rejected with a 400, not silently dropped.
       # The plain-Hash conversion matters: HashWithIndifferentAccess would coerce the symbol
       # operator keys (:gte, :_and) the controller builds back into strings Searchkick ignores.
-      raw_filters = params[:filters]
-      @filters = raw_filters.respond_to?(:to_unsafe_h) ? raw_filters.to_unsafe_h.to_h : raw_filters
+      @filters = plain_hash(params[:filters])
+      @facet_size = plain_hash(params[:facetSize])
 
       object_params.each do |key, value|
         snake_key = key.to_s.underscore
@@ -39,31 +40,27 @@ module Oni
           value = value.to_i if value.present?
         end
 
-        value = value.underscore if snake_key == 'sort' && value.present?
-
-        snake_key = 'title' if snake_key == 'name'
-
-        value = value.split(',') if snake_key == 'conforms_to' && value.present?
-
         send("#{snake_key}=", value) if respond_to?("#{snake_key}=")
       end
 
       @search_type ||= 'basic'
-      @query ||= '*'
-      @query = '*' if @query.empty?
+      @query = @query.to_s.strip
       @filters ||= {}
+      @facet_size ||= {}
       @limit ||= 1000
       @offset ||= 0
       @order ||= 'asc'
-      @sort ||= 'relevance'
+      @sort ||= Oni::SearchCapabilities::RELEVANCE_SORT
     end
 
 
     private
 
-    def validate_filters
-      return if filters.nil?
+    def plain_hash(value)
+      value.respond_to?(:to_unsafe_h) ? value.to_unsafe_h.to_h : value
+    end
 
+    def validate_filters
       unless filters.is_a?(Hash)
         errors.add(:filters, 'must be an object')
         return
@@ -84,6 +81,23 @@ module Oni
         else
           errors.add(:filters, "value for '#{key}' must be an array or a range object")
         end
+      end
+    end
+
+    def validate_facet_size
+      unless facet_size.is_a?(Hash)
+        errors.add(:facet_size, 'must be an object')
+        return
+      end
+
+      max = Oni::SearchCapabilities::FACET_SIZE[:max]
+      facet_size.each do |key, size|
+        unless Oni::SearchCapabilities::STRING_FACETS.include?(key)
+          errors.add(:facet_size, "'#{key}' is not a string facet declared in /capabilities")
+          next
+        end
+
+        errors.add(:facet_size, "size for '#{key}' must be an integer from 1 to #{max}") unless size.is_a?(Integer) && size.between?(1, max)
       end
     end
 
@@ -147,7 +161,10 @@ module Oni
     end
 
     def validate_bounding_box
-      return if bounding_box.nil?
+      if bounding_box.nil?
+        errors.add(:geohash_precision, 'requires a boundingBox') if geohash_precision
+        return
+      end
 
       unless bounding_box.key?('topRight') && bounding_box.key?('bottomLeft')
         errors.add(:boundingBox, 'must have topRight and bottomLeft keys')
@@ -177,6 +194,10 @@ module Oni
          bounding_box['topRight']['lng'] == bounding_box['bottomLeft']['lng']
         errors.add(:boundingBox, 'topRight and bottomLeft must not have identical lat or lng values')
       end
+
+      return unless bounding_box['bottomLeft']['lat'] > bounding_box['topRight']['lat']
+
+      errors.add(:boundingBox, 'bottomLeft.lat must not be greater than topRight.lat')
     end
 
     def validate_entity_type_filter

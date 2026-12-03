@@ -16,26 +16,10 @@ module Api
         end
       end
 
-      # Cross-index search spans the Collection, Item and Essence indices. A field can only be
-      # sorted on if it is mapped in ALL three indices; sorting on a field missing from any index
-      # raises an OpenSearch query_shard_exception (HTTP 500). We map each user-facing sort value
-      # to an index field present everywhere: title/name sort on title_sort (Essences have no
-      # title, so their title_sort falls back to the filename) and id sorts on full_identifier_sort
-      # (both number-aware downcased keys); originated_on/created_at/updated_at sort on their date
-      # fields. Anything else (relevance) falls back to _score.
       # One source of truth for search highlight markup: the top-level highlight and the nested
       # segment inner-hit highlights must render identically for the frontend <mark> styling.
       HIGHLIGHT_TAG = '<mark class="font-bold">'
       HIGHLIGHT_END_TAG = '</mark>'
-
-      SEARCH_SORT_FIELDS = {
-        'title' => 'title_sort',
-        'name' => 'title_sort',
-        'id' => 'full_identifier_sort',
-        'originated_on' => 'originated_on',
-        'created_at' => 'created_at',
-        'updated_at' => 'updated_at'
-      }.freeze
 
       def capabilities
       end
@@ -49,28 +33,17 @@ module Api
           return
         end
 
-        sort = case query.sort
-        when 'name' then 'title'
-        else query.sort
-        end
-
         entities = Entity.accessible_by(current_ability)
 
         if query.member_of
-          md = query.member_of.match(repository_collection_url(collection_identifier: '(.*)'))
-          entity_type = 'Item' if md
+          members = members_of(query.member_of)
 
-          unless entity_type
-            md = query.member_of.match(repository_collection_url(collection_identifier: '(.*)', item_identifier: '(.*)'))
-            entity_type = 'Essence' if md
-          end
-
-          unless md
+          unless members
             render_api_error('VALIDATION_ERROR', 'Invalid memberOf parameter', :bad_request)
             return
           end
 
-          entities = entities.where(member_of: md[1].sub('/', '-'), entity_type:)
+          entities = entities.where(members)
         end
 
         internal_type = Oni::EntityType.from_pcdm(query.entity_type)
@@ -89,12 +62,13 @@ module Api
 
         @total = entities.count
 
-        @entities = entities.offset(query.offset).limit(query.limit).includes(entity: [:access_condition, :languages, :content_languages, :collection, :essences])
-        if sort
-          @entities = @entities.order("#{sort} #{query.order}")
-        end
-
-        @entities = @entities.load
+        sort_column = Oni::SearchCapabilities::ENTITIES_SORT_COLUMNS.fetch(query.sort)
+        @entities = entities
+          .order(sort_column => query.order, id: query.order)
+          .offset(query.offset)
+          .limit(query.limit)
+          .includes(entity: [:access_condition, :languages, :content_languages, :collection, :essences])
+          .load
 
         # Preload associations needed for CanCan permission checks to avoid N+1 queries
         # when the view calls can?(:read, essence) for each entity
@@ -190,14 +164,14 @@ module Api
         files = Entity.accessible_by(current_ability).where(entity_type: 'Essence')
 
         if query.member_of
-          md = query.member_of.match(repository_collection_url(collection_identifier: '(.*)'))
+          members = members_of(query.member_of)
 
-          unless md
+          unless members
             render_api_error('VALIDATION_ERROR', 'Invalid memberOf parameter', :bad_request)
             return
           end
 
-          files = files.where(member_of: md[1].sub('/', '-'))
+          files = files.where(members)
         end
 
         @total = files.count
@@ -258,10 +232,12 @@ module Api
           return
         end
 
-        @essence_terms_required = essence_terms_required?
+        if query.search_type == 'advanced'
+          @advanced_query = Oni::AdvancedQuery::Parser.parse(query.query)
+          return render_validation_error(@advanced_query.violations, status: :unprocessable_content) unless @advanced_query.valid?
+        end
 
-        sort_field = SEARCH_SORT_FIELDS.fetch(query.sort, '_score')
-        order = { sort_field => query.order }
+        @essence_terms_required = essence_terms_required?
 
         filters = transform_filters(query.filters)
 
@@ -288,25 +264,13 @@ module Api
           }
         end
 
-        aggs = {
-          collection_title: {},
-          access_condition_name: {},
-          languages_with_code: { limit: Oni::SearchCapabilities::LANGUAGE_FACET_LIMIT },
-          countries: {},
-          collector_name: {},
-          encodingFormat: {},
-          rootCollection: {},
-          originatedOn: { date_histogram: { field: 'originated_on', calendar_interval: 'year', format: 'yyyy', min_doc_count: 1 } },
-          entity_type: {},
-          full_identifier: {}
-        }
+        @facets = Oni::Facets.new(query.facet_size, collection_urls:)
 
-        body_options = { track_total_hits: true }
+        body_aggs = @facets.body_aggs
         if query.geohash_precision
-          body_options[:aggs] = {
-            location: { geohash_grid: { precision: query.geohash_precision, field: 'location' } }
-          }
+          body_aggs = body_aggs.merge(location: { geohash_grid: { precision: query.geohash_precision, field: 'location' } })
         end
+        body_options = { track_total_hits: true, aggs: body_aggs }
 
         #  TODO use new search DSL
         params = {
@@ -318,46 +282,69 @@ module Api
           },
           limit: query.limit,
           offset: query.offset,
-          order:,
+          order: search_order(query),
           where:,
-          aggs:,
+          aggs: @facets.searchkick_aggs,
           body_options:,
           highlight: { tag: HIGHLIGHT_TAG }
         }
 
-        if query.search_type == 'advanced'
-          @search = Searchkick.search('*', **params) do |payload|
-            processed_query = query.query.gsub(/ *:/, '.analyzed:').gsub('name.analyzed:', 'title.analyzed:')
-            payload[:query][:bool][:must] = with_segments_clause(
-              { query_string: { query: processed_query } },
-              query_string: { query: processed_query, default_field: 'segments.text.analyzed' }
-            )
-          end
+        @search = if query.search_type == 'advanced'
+          advanced_search(params)
         else
-          @search = Searchkick.search(query.query, **params) do |payload|
-            next if query.query == '*'
-
-            payload[:query][:bool][:must] = with_segments_clause(
-              payload[:query][:bool][:must],
-              match: { 'segments.text' => { query: query.query, operator: 'and' } }
-            )
-          end
-          @search = @search.indices_boost(Collection => 10, Item => 5, Essence => 1)
+          basic_search(query, params)
         end
       end
 
       private
 
-      # Extracted content for structured essences (PDF pages, ELAN annotations) lives in the
-      # nested segments field, out of reach of the top-level text query, so segment matches need
-      # their own nested clause OR-ed alongside it. ignore_unmapped keeps the Collection/Item legs
-      # of the cross-index search working (only Essence maps segments), and inner_hits surfaces
-      # the top matching segments - locations plus highlights - for searchExtra.segments.
-      def with_segments_clause(text_clause, segment_query)
+      def advanced_search(search_options)
+        query_tree_search(@advanced_query.tree, search_options)
+      end
+
+      # Every word must appear somewhere in the Entity; a double-quoted run must appear as a phrase.
+      # An unpaired double quote is ignored. Built here rather than by Searchkick, whose term handling
+      # adds fuzzy matching, needs every word in one field, and treats '*' as match-all.
+      def basic_search(query, search_options)
+        query_tree_search(basic_query_tree(query.query), search_options).indices_boost(Collection => 10, Item => 5, Essence => 1)
+      end
+
+      # nil when there is nothing to match, so everything matches.
+      def basic_query_tree(text)
+        tokens = text.scan(/"([^"]*)"|([^\s"]+)/)
+        terms = tokens.filter_map { |phrase, _word| phrase&.strip.presence }.map do |phrase|
+          Oni::AdvancedQuery::Nodes::Term.new(field: nil, text: phrase, phrase: true)
+        end
+        words = tokens.filter_map { |_phrase, word| word }
+        terms << Oni::AdvancedQuery::Nodes::Term.new(field: nil, text: words.join(' '), phrase: false) if words.any?
+
+        Oni::AdvancedQuery::Nodes::And.new(operands: terms) if terms.any?
+      end
+
+      # The translated query decides what matches. Segment matches are fetched by a separate,
+      # always-true clause: one nested inner_hits per query, as OpenSearch rejects duplicate names.
+      def query_tree_search(tree, search_options)
+        translator = Oni::AdvancedQuery::Translator.new
+
+        Searchkick.search('*', **search_options) do |payload|
+          next if tree.nil?
+
+          must = [translator.translate(tree)]
+          segments_query = translator.segments_query(tree)
+          must << segments_inner_hits_clause(segments_query) if segments_query
+          payload[:query][:bool][:must] = must
+        end
+      end
+
+      # Extracted content for structured essences (PDF pages, ELAN annotations) lives in the nested
+      # segments field. ignore_unmapped keeps the Collection/Item legs of the cross-index search
+      # working (only Essence maps segments), and inner_hits surfaces the top matching segments -
+      # locations plus highlights - for searchExtra.segments.
+      def segments_inner_hits_clause(segment_query)
         {
           bool: {
             should: [
-              text_clause,
+              { match_all: {} },
               {
                 nested: {
                   path: 'segments',
@@ -379,6 +366,19 @@ module Api
             minimum_should_match: 1
           }
         }
+      end
+
+      # relevance ignores order: best match first is the only useful relevance order.
+      def search_order(query)
+        tie_breaker = Oni::SearchCapabilities::SORT_TIE_BREAKER
+        return [{ _score: 'desc' }, sort_clause(tie_breaker, 'asc')] if query.sort == Oni::SearchCapabilities::RELEVANCE_SORT
+
+        [sort_clause(Oni::SearchCapabilities::SEARCH_SORT_FIELDS.fetch(query.sort), query.order), sort_clause(tie_breaker, query.order)]
+      end
+
+      # unmapped_type: an index with no records yet has no mapping for the field.
+      def sort_clause(sort, order)
+        { sort[:field] => { order:, unmapped_type: sort[:type] } }
       end
 
       # Overrides ApiController's version so the 403 uses the spec's error envelope.
@@ -403,8 +403,14 @@ module Api
       def transform_filters(filters)
         f = filters.dup
 
-        if f['entity_type'].is_a?(Array)
-          f['entity_type'] = f['entity_type'].map { |v| Oni::EntityType.normalise(v) }
+        Oni::SearchCapabilities::FILTERS.each do |key, declaration|
+          next unless f.key?(key)
+
+          codec = declaration[:codec]
+          f[key] = f[key].map { |name| codec.indexed_value(name, collection_urls) } if codec && f[key].is_a?(Array)
+          next if Oni::SearchCapabilities::RANGE_FILTERS.key?(key) || !declaration[:index_field]
+
+          f[declaration[:index_field]] = f.delete(key)
         end
 
         and_clauses = []
@@ -437,8 +443,44 @@ module Api
         bounds.presence
       end
 
-      def render_validation_error(query)
-        render_api_error('VALIDATION_ERROR', query.errors.full_messages.join('; '), :bad_request)
+      # source: a validator (its errors become violations) or an array of Oni::Violation.
+      def render_validation_error(source, status: :bad_request)
+        if source.respond_to?(:errors)
+          violations = violations_from(source.errors)
+          message = source.errors.full_messages.join('; ')
+        else
+          violations = Array(source)
+          message = violations.map(&:full_message).join('; ')
+        end
+
+        error = { code: 'VALIDATION_ERROR', message:, details: { violations: violations.map(&:to_h) }, requestId: request.request_id }
+        render json: { error: }, status:
+      end
+
+      def violations_from(errors)
+        errors.map { |error| Oni::Violation.new(field: error.attribute.to_s.camelize(:lower), message: error.message) }
+      end
+
+      def collection_urls
+        identifier = Oni::CollectionUrls::IDENTIFIER
+        @collection_urls ||= Oni::CollectionUrls.new(
+          collection: repository_collection_url(collection_identifier: identifier),
+          item: repository_item_url(collection_identifier: identifier, item_identifier: identifier)
+        )
+      end
+
+      def collection_identifier_from(url)
+        collection_urls.collection_identifier_from(url)
+      end
+
+      # The entities directly under a memberOf URL, as where conditions: a collection's items or an
+      # item's essences. nil when the URL names neither.
+      def members_of(url)
+        if (collection_identifier = collection_identifier_from(url))
+          { member_of: collection_identifier, entity_type: 'Item' }
+        elsif (identifiers = collection_urls.item_identifiers_from(url))
+          { member_of: identifiers.join('-'), entity_type: 'Essence' }
+        end
       end
 
       def render_api_error(code, message, status)
@@ -482,10 +524,10 @@ module Api
       end
 
       def check_for_collection
-        md = params[:id].match(repository_collection_url(collection_identifier: '(.*)'))
-        return false unless md
+        identifier = collection_identifier_from(params[:id])
+        return false unless identifier
 
-        @data = Collection.find_by(identifier: md[1])
+        @data = Collection.find_by(identifier:)
         return false unless @data
 
         authorize! :read, @data

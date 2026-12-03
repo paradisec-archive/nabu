@@ -141,3 +141,5 @@ group :test do
   gem 'json_schemer' # Validate DOI against schema
   gem 'webmock'
 end
+
+gem 'parslet', '~> 2.0'

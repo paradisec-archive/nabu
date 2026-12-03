@@ -9,11 +9,54 @@ describe 'Oni capabilities', type: :request do
     expect(response).to have_http_status(:ok)
 
     body = response.parsed_body
-    expect(body['apiVersion']).to eq('0.4.0')
+    expect(body['apiVersion']).to eq('0.5.0')
     expect(body['extensions']).to eq('segments' => {})
     expect(body.dig('search', 'filters', 'originatedOn')).to eq('type' => 'date', 'label' => 'Date originated')
     expect(body.dig('search', 'filters', 'languages_with_code')).to eq('type' => 'string', 'label' => 'Language')
     expect(body.dig('search', 'facets', 'languages_with_code')).to eq('label' => 'Language')
+  end
+
+  it 'declares the sorts Oni and the Downloader send, without relevance' do
+    get capabilities_path
+
+    sorts = response.parsed_body['sorts']
+    expect(sorts.keys).to contain_exactly('id', 'identifier', 'name', 'originatedOn', 'createdAt', 'updatedAt')
+    expect(sorts.values).to all(include('label'))
+  end
+
+  it 'declares basic search, advanced search with its fields, and geo support' do
+    get capabilities_path
+
+    search = response.parsed_body['search']
+    expect(search['searchTypes']['basic']).to eq({})
+    expect(search.dig('searchTypes', 'advanced', 'fields').keys).to contain_exactly(
+      'name', 'description', 'identifier', 'collector', 'languages', 'countries', 'text'
+    )
+    expect(search.dig('searchTypes', 'advanced', 'fields').values).to all(match('label' => be_a(String)))
+    expect(search['geo']).to eq('supported' => true)
+  end
+
+  it 'declares facet sizes, and no facets for collection_title or full_identifier' do
+    get capabilities_path
+
+    search = response.parsed_body['search']
+    expect(search['facetSize']).to eq('default' => 10, 'max' => 10_000)
+    expect_valid_against_schema(search['facetSize'], 'FacetSizeCapability')
+    expect(search['facets'].keys).not_to include('collection_title', 'full_identifier')
+    expect(search['filters'].keys).not_to include('collection_title')
+    expect(search['filters']['full_identifier']).to eq('type' => 'string', 'label' => 'Identifier')
+  end
+
+  it 'declares sorts that conform to the RO-Crate API 0.5.0 schema' do
+    get capabilities_path
+
+    expect_valid_against_schema(response.parsed_body['sorts'], '#/components/schemas/Capabilities/properties/sorts')
+  end
+
+  it 'conforms to the RO-Crate API 0.5.0 Capabilities schema' do
+    get capabilities_path
+
+    expect_valid_against_schema(response.parsed_body, 'Capabilities')
   end
 
   it 'declares every facet as a filter, as the spec requires' do
@@ -27,12 +70,12 @@ describe 'Oni capabilities', type: :request do
     get capabilities_path
     declared = response.parsed_body.dig('search', 'facets').keys
 
-    post '/api/v1/oni/search', params: { query: '*' }
+    post '/api/v1/oni/search', params: { query: '' }
 
     expect(response.parsed_body['facets'].keys).to match_array(declared)
   end
 
-  # Spec 0.4.0 requires both members of every implementation, read-only ones included.
+  # The spec requires both members of every implementation, read-only ones included.
   it 'declares itself read-only, with no deposit fields beyond the supported flag' do
     get capabilities_path
 
