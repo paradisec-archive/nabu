@@ -55,7 +55,7 @@ describe 'Oni capabilities', type: :request do
     get capabilities_path
     declared = response.parsed_body.dig('search', 'facets').keys
 
-    post '/api/v1/oni/search', params: { query: '*' }
+    post '/api/v1/oni/search', params: { query: '' }
 
     expect(response.parsed_body['facets'].keys).to match_array(declared)
   end

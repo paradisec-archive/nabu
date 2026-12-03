@@ -17,14 +17,14 @@ describe 'Oni search entity_type facet', :no_catalog_upload, :search, type: :req
   end
 
   it 'returns File rather than Essence in the entity_type buckets' do
-    post search_path, params: { query: '*' }
+    post search_path, params: { query: '' }
 
     expect(response).to have_http_status(:ok)
     expect(facet_names).to contain_exactly('Collection', 'Item', 'File')
   end
 
   it 'filters on the File bucket name' do
-    post search_path, params: { query: '*', filters: { entity_type: ['File'] } }
+    post search_path, params: { query: '', filters: { entity_type: ['File'] } }
 
     expect(response).to have_http_status(:ok)
     expect(facet_names).to contain_exactly('File')
@@ -32,15 +32,15 @@ describe 'Oni search entity_type facet', :no_catalog_upload, :search, type: :req
   end
 
   it 'still filters on the internal name and the PCDM URI' do
-    post search_path, params: { query: '*', filters: { entity_type: ['Essence'] } }
+    post search_path, params: { query: '', filters: { entity_type: ['Essence'] } }
     expect(facet_names).to contain_exactly('File')
 
-    post search_path, params: { query: '*', filters: { entity_type: ['http://schema.org/MediaObject'] } }
+    post search_path, params: { query: '', filters: { entity_type: ['http://schema.org/MediaObject'] } }
     expect(facet_names).to contain_exactly('File')
   end
 
   it 'rejects an unknown entity_type with a 400' do
-    post search_path, params: { query: '*', filters: { entity_type: ['Widget'] } }
+    post search_path, params: { query: '', filters: { entity_type: ['Widget'] } }
 
     expect(response).to have_http_status(:bad_request)
     expect(response.parsed_body.dig('error', 'message')).to include('Widget')

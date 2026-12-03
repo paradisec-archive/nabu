@@ -15,7 +15,7 @@ module Oni
 
     validates :order, inclusion: { in: ORDER_FIELDS, message: '%{value} is not a valid order' }, allow_nil: true
     validates :sort, inclusion: { in: SORTS, message: '%{value} is not a valid sort field' }, allow_nil: true
-    validates :limit, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 1000 }, allow_nil: true
+    validates :limit, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 1000 }, allow_nil: true
     validates :offset, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
     validates :search_type, inclusion: { in: %w[basic advanced], message: '%{value} is not a valid searchType' }, allow_nil: true
 
@@ -42,8 +42,7 @@ module Oni
       end
 
       @search_type ||= 'basic'
-      @query ||= '*'
-      @query = '*' if @query.empty?
+      @query = @query.to_s.strip
       @filters ||= {}
       @limit ||= 1000
       @offset ||= 0
@@ -140,7 +139,10 @@ module Oni
     end
 
     def validate_bounding_box
-      return if bounding_box.nil?
+      if bounding_box.nil?
+        errors.add(:geohash_precision, 'requires a boundingBox') if geohash_precision
+        return
+      end
 
       unless bounding_box.key?('topRight') && bounding_box.key?('bottomLeft')
         errors.add(:boundingBox, 'must have topRight and bottomLeft keys')
@@ -170,6 +172,10 @@ module Oni
          bounding_box['topRight']['lng'] == bounding_box['bottomLeft']['lng']
         errors.add(:boundingBox, 'topRight and bottomLeft must not have identical lat or lng values')
       end
+
+      return unless bounding_box['bottomLeft']['lat'] > bounding_box['topRight']['lat']
+
+      errors.add(:boundingBox, 'bottomLeft.lat must not be greater than topRight.lat')
     end
 
     def validate_entity_type_filter

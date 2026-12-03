@@ -25,6 +25,15 @@ module HasBoundaries
       [north_limit, south_limit, west_limit, east_limit]
     end
 
+    # An extent with east west of west crosses the antimeridian, so its centre is found going east
+    # from west and brought back into [-180, 180].
+    def center_longitude
+      return (west_limit + east_limit) / 2 unless east_limit < west_limit
+
+      center = ((east_limit + 360 + west_limit) / 2.0) % 360
+      center > 180 ? center - 360 : center
+    end
+
     private
 
     # A genuine antimeridian crossing has a non-positive east edge, so east < west

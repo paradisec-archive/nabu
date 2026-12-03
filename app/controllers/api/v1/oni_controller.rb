@@ -302,28 +302,60 @@ module Api
           highlight: { tag: HIGHLIGHT_TAG }
         }
 
-        if query.search_type == 'advanced'
-          @search = Searchkick.search('*', **params) do |payload|
-            processed_query = query.query.gsub(/ *:/, '.analyzed:').gsub('name.analyzed:', 'title.analyzed:')
-            payload[:query][:bool][:must] = with_segments_clause(
-              { query_string: { query: processed_query } },
-              query_string: { query: processed_query, default_field: 'segments.text.analyzed' }
-            )
-          end
+        @search = if query.search_type == 'advanced'
+          advanced_search(query, params)
         else
-          @search = Searchkick.search(query.query, **params) do |payload|
-            next if query.query == '*'
-
-            payload[:query][:bool][:must] = with_segments_clause(
-              payload[:query][:bool][:must],
-              match: { 'segments.text' => { query: query.query, operator: 'and' } }
-            )
-          end
-          @search = @search.indices_boost(Collection => 10, Item => 5, Essence => 1)
+          basic_search(query, params)
         end
       end
 
       private
+
+      def advanced_search(query, search_options)
+        Searchkick.search('*', **search_options) do |payload|
+          processed_query = query.query.gsub(/ *:/, '.analyzed:').gsub('name.analyzed:', 'title.analyzed:')
+          payload[:query][:bool][:must] = with_segments_clause(
+            { query_string: { query: processed_query } },
+            query_string: { query: processed_query, default_field: 'segments.text.analyzed' }
+          )
+        end
+      end
+
+      # Every word must appear somewhere in the Entity; a double-quoted run must appear as a phrase.
+      # An unpaired double quote is ignored. Built here rather than by Searchkick, whose term handling
+      # adds fuzzy matching, needs every word in one field, and treats '*' as match-all.
+      def basic_search(query, search_options)
+        words, phrases = basic_query_terms(query.query)
+        match_all = words.empty? && phrases.empty?
+
+        search = Searchkick.search('*', **search_options) do |payload|
+          next if match_all
+
+          payload[:query][:bool][:must] = with_segments_clause(
+            basic_text_clause(words, phrases, ['*.analyzed']),
+            basic_text_clause(words, phrases, ['segments.text.analyzed'])
+          )
+        end
+
+        search.indices_boost(Collection => 10, Item => 5, Essence => 1)
+      end
+
+      def basic_query_terms(text)
+        tokens = text.scan(/"([^"]*)"|([^\s"]+)/)
+        phrases = tokens.filter_map { |phrase, _word| phrase&.strip.presence }
+        words = tokens.filter_map { |_phrase, word| word }
+
+        [words, phrases]
+      end
+
+      def basic_text_clause(words, phrases, fields)
+        clauses = phrases.map { |phrase| { multi_match: { query: phrase, type: 'phrase', fields:, analyzer: 'searchkick_search2' } } }
+        if words.any?
+          clauses << { multi_match: { query: words.join(' '), type: 'cross_fields', fields:, operator: 'and', analyzer: 'searchkick_search2' } }
+        end
+
+        { bool: { must: clauses } }
+      end
 
       # Extracted content for structured essences (PDF pages, ELAN annotations) lives in the
       # nested segments field, out of reach of the top-level text query, so segment matches need

@@ -24,7 +24,7 @@ describe 'Oni search language facet', :no_catalog_upload, :search, type: :reques
   end
 
   it 'gives each Language its own bucket named by its Label' do
-    post search_path, params: { query: '*', filters: { entity_type: ['Item'] } }
+    post search_path, params: { query: '', filters: { entity_type: ['Item'] } }
 
     expect(language_buckets).to eq(
       'Warlpiri (wbp) · ISO 639-3' => 1,
@@ -35,7 +35,7 @@ describe 'Oni search language facet', :no_catalog_upload, :search, type: :reques
   end
 
   it 'returns only items tagged with the Language whose bucket is chosen' do
-    post search_path, params: { query: '*', filters: { languages_with_code: ['Warlpiri (warl1254) · Glottolog'] } }
+    post search_path, params: { query: '', filters: { languages_with_code: ['Warlpiri (warl1254) · Glottolog'] } }
 
     expect(item_identifiers).to contain_exactly('GLOTTOLOG')
   end
@@ -47,7 +47,7 @@ describe 'Oni search language facet', :no_catalog_upload, :search, type: :reques
     ItemContentLanguage.insert_all!(many.map { |language_id| { item_id: item.id, language_id: } })
     item.reload.reindex(refresh: true)
 
-    post search_path, params: { query: '*', filters: { entity_type: ['Item'] } }
+    post search_path, params: { query: '', filters: { entity_type: ['Item'] } }
 
     expect(language_buckets.size).to eq(10_000)
   end

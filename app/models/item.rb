@@ -437,7 +437,7 @@ class Item < ApplicationRecord
     }
 
     if north_limit
-        data[:location] = { lng: center_coordinate[0], lat: center_coordinate[1] }
+        data[:location] = { lon: center_coordinate[0], lat: center_coordinate[1] }
         if north_limit == south_limit && east_limit == west_limit
           # TODO: SHould this be allowed in the data?
           data[:bounds] = { type: 'point', coordinates: [west_limit, north_limit] }
@@ -696,15 +696,7 @@ class Item < ApplicationRecord
   def center_coordinate
     return [] unless coordinates?
 
-    lng = if east_limit < west_limit
-            180 + ((west_limit + east_limit) / 2)
-    else
-            (west_limit + east_limit) / 2
-    end
-
-    lat = (north_limit + south_limit) / 2
-
-    [lng, lat]
+    [center_longitude, (north_limit + south_limit) / 2]
   end
 
   def as_geo_json(url)

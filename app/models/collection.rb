@@ -405,18 +405,9 @@ class Collection < ApplicationRecord
   def center_coordinate(item_counts)
     return unless coordinates?
 
-    long = if east_limit < west_limit
-      adjusted_east = east_limit + 360
-      center_lng = ((adjusted_east + west_limit) / 2.0) % 360
-      center_lng -= 360 if center_lng > 180  # Normalize back to [-180, 180]
-      center_lng
-    else
-             (west_limit + east_limit) / 2
-    end
-
     {
       lat: (north_limit + south_limit) / 2,
-      lng: long,
+      lng: center_longitude,
       title:,
       id: identifier,
       items: item_counts[id]
