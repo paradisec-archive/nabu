@@ -1,1 +1,1 @@
-render(partial: 'entity', locals: { entity: @entity, essence_terms_required: @essence_terms_required })
+render(partial: 'entity', locals: { entity: @entity, essence_terms_required: @essence_terms_required, terms_page_url: terms_url })

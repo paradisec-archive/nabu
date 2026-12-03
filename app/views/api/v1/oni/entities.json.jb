@@ -1,4 +1,6 @@
+terms_page_url = terms_url
+
 {
   total: @total,
-  entities: @entities.map { |entity| render(partial: 'entity', locals: { entity:, essence_terms_required: @essence_terms_required }) }
+  entities: @entities.map { |entity| render(partial: 'entity', locals: { entity:, essence_terms_required: @essence_terms_required, terms_page_url: }) }
 }

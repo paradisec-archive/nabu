@@ -1,10 +1,14 @@
+terms_page_url = terms_url
+
 result = {
   total: @search.total_count,
   searchTime: @search.took,
   entities: @search.with_highlights.map.with_index do |value, index|
     entity, highlights = value
     hit = @search.hits[index]
-    render(partial: 'entity', locals: { entity: entity.entity, highlights:, hit:, score: hit.dig('_score'), essence_terms_required: @essence_terms_required })
+    render(partial: 'entity', locals: {
+      entity: entity.entity, highlights:, hit:, score: hit.dig('_score'), essence_terms_required: @essence_terms_required, terms_page_url:
+    })
   end
 }
 result.merge!(@facets.render(@search.aggs || {}))

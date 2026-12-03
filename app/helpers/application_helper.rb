@@ -1,4 +1,6 @@
 module ApplicationHelper
+  METADATA_LICENCE_URL = 'http://creativecommons.org/licenses/by-nc-sa/4.0/'.freeze
+
   def admin_user_signed_in?
     user_signed_in? and current_user.admin?
   end
