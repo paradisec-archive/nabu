@@ -337,7 +337,7 @@ class Collection < ApplicationRecord
       updated_at: updated_at.to_date
     }
 
-    if north_limit
+    if coordinates?
       data[:location] = { lon: center_coordinate(0)[:lng], lat: center_coordinate(0)[:lat] }
         if north_limit == south_limit && east_limit == west_limit
           # TODO: SHould this be allowed in the data?
