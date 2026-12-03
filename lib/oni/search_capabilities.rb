@@ -1,7 +1,7 @@
 module Oni
   # Single source of truth for what GET /capabilities declares. The search validator derives
-  # its accepted filter keys and type rules from FILTERS, and the controller's aggs must stay
-  # within FACETS (the spec requires every facet to also be a filter).
+  # its accepted filter keys and type rules from FILTERS, and Oni::Facets builds the aggregations
+  # from FILTERS' facet declarations, so every facet is also a filter, as the spec requires.
   module SearchCapabilities
     API_VERSION = '0.5.0'.freeze
 
