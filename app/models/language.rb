@@ -129,12 +129,14 @@ class Language < ApplicationRecord
     "#{source_identifier}:#{code}"
   end
 
-  # One entry per Language, so a nested count is a record count.
-  def self.search_data(languages)
+  # One facet entry per Language, so a nested count is a record count. labelled: the languages the
+  # advanced languages field matches by label, when wider than the faceted ones.
+  def self.search_data(languages, labelled: languages)
     languages = languages.uniq
     {
       language_facet: languages.map { |language| { value: language.qualified_code, label: language.label } },
-      language_codes: languages.map(&:qualified_code)
+      language_codes: languages.map(&:qualified_code),
+      language_labels: labelled.map(&:label).uniq
     }
   end
 

@@ -279,8 +279,7 @@ class Collection < ApplicationRecord
       field_of_research: field_of_research_name,
       languages: languages.map(&:label).uniq,
       languages_with_code: content_languages.map(&:label).uniq,
-      language_labels: (languages + content_languages).map(&:label).uniq,
-      **Language.search_data(content_languages),
+      **Language.search_data(content_languages, labelled: languages + content_languages),
       countries: countries.map(&:name).uniq,
 
       # Oni
