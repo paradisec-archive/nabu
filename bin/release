@@ -36,7 +36,7 @@ RUBY_VERSION=$(sed 's/^ruby-//' .ruby-version)
 docker pull "ruby:${RUBY_VERSION}-slim"
 docker pull node:lts-slim
 docker pull nginx:alpine
-docker pull ghcr.io/crate-works/oni:3
+docker pull "$(sed -n 's/^FROM //p' docker/oni.Dockerfile)"
 docker pull ghcr.io/crate-works/downloader:latest
 
 cd cdk

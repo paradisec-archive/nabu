@@ -35,6 +35,9 @@ const RUBY_IMAGE = `ruby:${readFileSync('../.ruby-version', 'utf8')
   .trim()
   .replace(/^ruby-/, '')}-slim`;
 
+// The Dockerfile's first line is its FROM
+const ONI_IMAGE = readFileSync('../docker/oni.Dockerfile', 'utf8').split(/\s+/)[1];
+
 // CDK only hashes the build context, so a base image bin/release pulled fresh wouldn't trigger a rebuild without this
 const baseImageHash = (...images: string[]) =>
   images
@@ -400,7 +403,7 @@ export class AppStack extends cdk.Stack {
     oniTaskDefinition.addContainer('OniContainer', {
       containerName: 'oni',
       memoryLimitMiB: 128,
-      image: ecs.ContainerImage.fromAsset('../docker', { file: 'oni.Dockerfile', extraHash: baseImageHash('ghcr.io/crate-works/oni:3') }),
+      image: ecs.ContainerImage.fromAsset('../docker', { file: 'oni.Dockerfile', extraHash: baseImageHash(ONI_IMAGE) }),
       portMappings: [{ name: 'oni', containerPort: 80 }],
       logging: ecs.LogDrivers.awsLogs({ streamPrefix: 'OniService' }),
       environment: {

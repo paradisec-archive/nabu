@@ -9,19 +9,24 @@ describe 'Oni capabilities', type: :request do
     expect(response).to have_http_status(:ok)
 
     body = response.parsed_body
-    expect(body['apiVersion']).to eq('0.5.0')
+    expect(body['apiVersion']).to eq('0.6.0')
     expect(body['extensions']).to eq('segments' => {})
     expect(body.dig('search', 'filters', 'originatedOn')).to eq('type' => 'date', 'label' => 'Date originated')
     expect(body.dig('search', 'filters', 'languages_with_code')).to eq('type' => 'string', 'label' => 'Language')
     expect(body.dig('search', 'facets', 'languages_with_code')).to eq('label' => 'Language')
   end
 
-  it 'declares the sorts Oni and the Downloader send, without relevance' do
+  it 'declares the sorts of each endpoint separately, without relevance' do
     get capabilities_path
 
-    sorts = response.parsed_body['sorts']
-    expect(sorts.keys).to contain_exactly('id', 'identifier', 'name', 'originatedOn', 'createdAt', 'updatedAt')
-    expect(sorts.values).to all(include('label'))
+    body = response.parsed_body
+    expect(body).not_to have_key('sorts')
+    expect(body.dig('entities', 'sorts').keys).to contain_exactly('id', 'identifier', 'name', 'originatedOn', 'createdAt', 'updatedAt')
+    expect(body.dig('search', 'sorts').keys).to contain_exactly('id', 'identifier', 'name', 'originatedOn', 'createdAt', 'updatedAt')
+    expect(body.dig('files', 'sorts').keys).to contain_exactly('id', 'filename', 'createdAt')
+
+    declarations = %w[entities search files].flat_map { |endpoint| body.dig(endpoint, 'sorts').values }
+    expect(declarations).to all(match('label' => be_present))
   end
 
   it 'declares basic search, advanced search with its fields, and geo support' do
@@ -47,13 +52,7 @@ describe 'Oni capabilities', type: :request do
     expect(search['filters']['full_identifier']).to eq('type' => 'string', 'label' => 'Identifier')
   end
 
-  it 'declares sorts that conform to the RO-Crate API 0.5.0 schema' do
-    get capabilities_path
-
-    expect_valid_against_schema(response.parsed_body['sorts'], '#/components/schemas/Capabilities/properties/sorts')
-  end
-
-  it 'conforms to the RO-Crate API 0.5.0 Capabilities schema' do
+  it 'conforms to the RO-Crate API 0.6.0 Capabilities schema' do
     get capabilities_path
 
     expect_valid_against_schema(response.parsed_body, 'Capabilities')

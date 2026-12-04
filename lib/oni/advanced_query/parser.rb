@@ -2,7 +2,7 @@ require 'parslet'
 
 module Oni
   module AdvancedQuery
-    # The RO-Crate API 0.5.0 advanced search grammar. Precedence is NOT, then AND, then OR; operators
+    # The RO-Crate API 0.6.0 advanced search grammar. Precedence is NOT, then AND, then OR; operators
     # are uppercase only; inside a field group (`name: (a OR b)`) a term can't name another field.
     class Parser < Parslet::Parser
       # Parslet recurses once per bracket and NOT, so deep nesting would exhaust the stack.

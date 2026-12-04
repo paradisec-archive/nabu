@@ -13,7 +13,7 @@ describe 'Oni search response schema', :no_catalog_upload, :search, type: :reque
     create(:sound_essence, :reindex, item:)
   end
 
-  it 'returns collections, items and files that conform to the 0.5.0 schema' do
+  it 'returns collections, items and files that conform to the 0.6.0 schema' do
     post search_path, params: { query: '' }, as: :json
 
     body = response.parsed_body
@@ -33,7 +33,7 @@ describe 'Oni search response schema', :no_catalog_upload, :search, type: :reque
     ))
   end
 
-  it 'returns labelled facets, incompleteFacets and a geohash grid that conform to the 0.5.0 schema' do
+  it 'returns labelled facets, incompleteFacets and a geohash grid that conform to the 0.6.0 schema' do
     post search_path, params: { query: '', boundingBox: bounding_box, geohashPrecision: 2, facetSize: { rootCollection: 1 } }, as: :json
 
     body = response.parsed_body
@@ -45,7 +45,7 @@ describe 'Oni search response schema', :no_catalog_upload, :search, type: :reque
     expect_valid_against_schema(body, RoCrateApiSchema::SEARCH_RESPONSE)
   end
 
-  it 'returns facets and a total but no entities for limit 0, conforming to the 0.5.0 schema' do
+  it 'returns facets and a total but no entities for limit 0, conforming to the 0.6.0 schema' do
     post search_path, params: { query: '', limit: 0 }, as: :json
 
     body = response.parsed_body
