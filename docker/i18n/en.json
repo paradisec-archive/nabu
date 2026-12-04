@@ -9,7 +9,6 @@
     "title": "Item",
     "objects": "Items",
     "viewObject": "View Item",
-    "accessTooltip": "Licence and access conditions for the current item.",
     "otherObjectsInCollection": "Other Items in this Collection"
   },
   "entity": {
