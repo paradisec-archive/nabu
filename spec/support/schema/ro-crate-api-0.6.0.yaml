@@ -45,7 +45,7 @@ info:
   license:
     name: MIT
     identifier: MIT
-  version: 0.5.0
+  version: 0.6.0
 servers:
   - url: https://data.ldaca.edu.au/api
     description: LDaCA
@@ -613,7 +613,7 @@ paths:
                   default: 0
                 sort:
                   description: |
-                    The sort: `relevance`, or one of the sorts the implementation declares in `/capabilities` under `sorts`. Any other value MUST be rejected with a 400 `ValidationError`.
+                    The sort: `relevance`, or one of the sorts the implementation declares in `/capabilities` under `search.sorts`. Any other value MUST be rejected with a 400 `ValidationError`.
 
                     `relevance` is the implementation's best-match order. It need not follow `searchExtra.score`, and `order` is ignored. Like every declared sort, it MUST give the same order on every page of the same request, including with an empty query.
                   example: relevance
@@ -1847,7 +1847,7 @@ components:
       name: sort
       in: query
       description: |
-        The sort: one of the sorts the implementation declares in `/capabilities` under `sorts`. Any other value, including `relevance`, MUST be rejected with a 400 `ValidationError`.
+        The sort: one of the sorts the implementation declares in `/capabilities` under `entities.sorts`. Any other value, including `relevance`, MUST be rejected with a 400 `ValidationError`.
       example: id
       schema:
         type: string
@@ -1855,15 +1855,11 @@ components:
     FileSortParameter:
       name: sort
       in: query
-      description: Field to sort by, such as `filename` or `createdAt`.
+      description: |
+        The sort: one of the sorts the implementation declares in `/capabilities` under `files.sorts`. Any other value, including `relevance`, MUST be rejected with a 400 `ValidationError`.
       example: id
       schema:
         type: string
-        enum:
-          - id
-          - filename
-          - createdAt
-          - updatedAt
         default: id
     OrderParameter:
       name: order
@@ -2034,13 +2030,14 @@ components:
         - deposit
         - tombstonePolicy
         - extensions
-        - sorts
+        - entities
+        - files
         - search
       properties:
         apiVersion:
           type: string
           description: The version of this specification that the implementation targets.
-          example: "0.5.0"
+          example: "0.6.0"
         extensions:
           type: object
           description: |
@@ -2067,47 +2064,63 @@ components:
 
             REQUIRED of every implementation, whether or not it provides the deposit surface: entities and files are mandatory core, so any catalog may hold a URI that no longer resolves.
           example: "410"
+        entities:
+          $ref: "#/components/schemas/ListCapability"
+        files:
+          $ref: "#/components/schemas/ListCapability"
+        search:
+          $ref: "#/components/schemas/SearchCapability"
+    ListCapability:
+      type: object
+      description: "Declares what a list endpoint supports: `entities` for `GET /entities`, and `files` for `GET /files`. `id`, the default sort, MUST be declared."
+      required:
+        - sorts
+      properties:
         sorts:
-          type: object
-          description: |
-            The sorts the implementation supports on `POST /search` and `GET /entities`, as a map of sort name to its declaration. A request using a sort not declared here MUST be rejected with a 400 `ValidationError`. Every sort supports both `asc` and `desc` order.
-
-            Every sort MUST give the same order on every page of the same request. The implementation chooses how to break ties (for example, by `id`).
-
-            `id`, the default for `GET /entities`, MUST be declared. `relevance` is not declared here: it is always available on `POST /search`, and never on `GET /entities`.
-          required:
-            - id
-          properties:
-            id:
-              $ref: "#/components/schemas/SortCapability"
-          propertyNames:
-            not:
-              const: relevance
-          additionalProperties:
-            $ref: "#/components/schemas/SortCapability"
+          allOf:
+            - $ref: "#/components/schemas/SortsCapability"
+            - type: object
+              required:
+                - id
+              properties:
+                id:
+                  $ref: "#/components/schemas/SortCapability"
           example:
             id:
               label: Identifier
-            name:
-              label: Name
-            originatedOn:
-              label: Origination date
-        search:
-          $ref: "#/components/schemas/SearchCapability"
+    SortsCapability:
+      type: object
+      description: |
+        The sorts an endpoint supports, as a map of sort name to its declaration. A request using a sort not declared here MUST be rejected with a 400 `ValidationError`, except `relevance` on `POST /search`, which is always available. `relevance` MUST NOT be declared.
+
+        Every sort supports both `asc` and `desc` order, and MUST give the same order on every page of the same request. The implementation chooses how to break ties (for example, by `id`).
+      propertyNames:
+        not:
+          const: relevance
+      additionalProperties:
+        $ref: "#/components/schemas/SortCapability"
+      example:
+        name:
+          label: Name
+        originatedOn:
+          label: Origination date
     SearchCapability:
       type: object
       description: |
-        Declares what the implementation's search endpoint supports — the search types, geo support, the filters that may be used in search requests, the facets returned in search responses and their facet sizes.
+        Declares what the implementation's search endpoint supports — the search types, sorts, geo support, the filters that may be used in search requests, the facets returned in search responses and their facet sizes.
 
         Every field declared in `facets` MUST also be declared in `filters`, so that clients can always turn a facet value the user clicks into a filter on the next request (for a `date` facet, as a year range). Filter-only fields are permitted.
       required:
         - searchTypes
+        - sorts
         - geo
         - filters
         - facets
       properties:
         searchTypes:
           $ref: "#/components/schemas/SearchTypesCapability"
+        sorts:
+          $ref: "#/components/schemas/SortsCapability"
         geo:
           $ref: "#/components/schemas/GeoCapability"
         maxResultWindow:
@@ -2198,7 +2211,7 @@ components:
           example: true
     SortCapability:
       type: object
-      description: Describes a sort the implementation supports.
+      description: Describes a sort the endpoint supports.
       properties:
         label:
           type: string
@@ -3090,7 +3103,7 @@ components:
     CapabilitiesResponse:
       summary: Example capabilities response
       value:
-        apiVersion: "0.5.0"
+        apiVersion: "0.6.0"
         deposit:
           supported: true
           idMinting: "both"
@@ -3099,13 +3112,18 @@ components:
         tombstonePolicy: "410"
         extensions:
           segments: {}
-        sorts:
-          id:
-            label: "Identifier"
-          name:
-            label: "Name"
-          originatedOn:
-            label: "Origination date"
+        entities:
+          sorts:
+            id:
+              label: "Identifier"
+            name:
+              label: "Name"
+        files:
+          sorts:
+            id:
+              label: "Identifier"
+            filename:
+              label: "Filename"
         search:
           searchTypes:
             basic: {}
@@ -3114,6 +3132,11 @@ components:
                 name:
                   label: "Title"
                 description: {}
+          sorts:
+            name:
+              label: "Name"
+            originatedOn:
+              label: "Origination date"
           geo:
             supported: true
           maxResultWindow: 10000
@@ -3144,19 +3167,21 @@ components:
     LightweightCapabilitiesResponse:
       summary: Example capabilities response from a lightweight implementation
       value:
-        apiVersion: "0.5.0"
+        apiVersion: "0.6.0"
         deposit:
           supported: false
         tombstonePolicy: "404"
         extensions: {}
-        sorts:
-          id:
-            label: "Identifier"
-          name:
-            label: "Name"
+        entities:
+          sorts:
+            id: {}
+        files:
+          sorts:
+            id: {}
         search:
           searchTypes:
             basic: {}
+          sorts: {}
           geo:
             supported: false
           filters:

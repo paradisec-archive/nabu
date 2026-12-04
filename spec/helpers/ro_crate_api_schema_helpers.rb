@@ -5,7 +5,7 @@ module RoCrateApiSchema
   SEARCH_RESPONSE = '#/paths/~1search/post/responses/200/content/application~1json/schema'.freeze
 
   def self.openapi
-    @openapi ||= JSONSchemer.openapi(YAML.safe_load_file(Rails.root.join('spec/support/schema/ro-crate-api-0.5.0.yaml')))
+    @openapi ||= JSONSchemer.openapi(YAML.safe_load_file(Rails.root.join('spec/support/schema/ro-crate-api-0.6.0.yaml')))
   end
 
   # name: a components/schemas name ('Capabilities') or a JSON pointer starting with '#/'

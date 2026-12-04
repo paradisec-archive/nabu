@@ -155,12 +155,6 @@ module Api
           return
         end
 
-        sort = case query.sort
-        when 'id' then 'entity_id'
-        when 'name' then 'title'
-        else query.sort
-        end
-
         files = Entity.accessible_by(current_ability).where(entity_type: 'Essence')
 
         if query.member_of
@@ -176,12 +170,15 @@ module Api
 
         @total = files.count
 
+        sort_column = Oni::SearchCapabilities::FILES_SORTS.dig(query.sort, :column)
+
         # Every row here is an Essence entity. The view walks essence.item and essence.collection
         # (delegated to item.collection) and calls can?(:read, essence), which checks the item's
         # access_condition plus item/collection permission grants. Preload all of it to avoid the
         # per-essence item/collection N+1 (NABU-MZ) and the latent permission-check N+1.
         @entities = files
-          .order("#{sort} #{query.order}")
+          .left_joins(:essence)
+          .order(sort_column => query.order, 'entities.id' => query.order)
           .offset(query.offset)
           .limit(query.limit)
           .includes(entity: { item: [:access_condition, :item_permissions, { collection: :collection_permissions }] })

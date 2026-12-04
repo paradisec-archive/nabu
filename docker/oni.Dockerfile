@@ -1,4 +1,4 @@
-FROM ghcr.io/crate-works/oni:4
+FROM ghcr.io/crate-works/oni:5
 
 ENV BUMP=12
 

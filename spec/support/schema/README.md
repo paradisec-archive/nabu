@@ -11,7 +11,7 @@ import here points at a sibling file.
 | `xml.xsd` | <https://www.w3.org/2001/xml.xsd> |
 | `oai-identifier.xsd` | <https://www.openarchives.org/OAI/2.0/oai-identifier.xsd> |
 | `datacite_4.3_schema.json` | DataCite 4.3 |
-| `ro-crate-api-0.5.0.yaml` | `openapi.yaml` from <https://github.com/crate-works/ro-crate-api> at tag `v0.5.0`, unedited |
+| `ro-crate-api-0.6.0.yaml` | `openapi.yaml` from <https://github.com/crate-works/ro-crate-api> at tag `v0.6.0`, unedited, fetched 2026-12-04 |
 
 `language-archives.org` currently serves these files with the host stripped from every absolute URL,
 which turns `targetNamespace="http://www.language-archives.org/OLAC/1.1/"` into `"/OLAC/1.1/"`. A

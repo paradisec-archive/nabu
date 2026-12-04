@@ -3,7 +3,7 @@ module Oni
   # its accepted filter keys and type rules from FILTERS, and Oni::Facets builds the aggregations
   # from FILTERS' facet declarations, so every facet is also a filter, as the spec requires.
   module SearchCapabilities
-    API_VERSION = '0.5.0'.freeze
+    API_VERSION = '0.6.0'.freeze
 
     # Nabu is read-only: no deposit or RO-Crate write surface. The spec requires the block of
     # every implementation so clients never infer read-only-ness from a missing key, and requires
@@ -31,12 +31,22 @@ module Oni
     SEARCH_SORT_FIELDS = SORTS.transform_values { |declaration| declaration[:search] }.freeze
     ENTITIES_SORT_COLUMNS = SORTS.transform_values { |declaration| declaration[:entities_column] }.freeze
 
-    # Always available on /search and never on /entities, so the spec forbids declaring it.
+    # entities.title holds the filename. An entities row can be a backfill, so createdAt uses the essence's own date.
+    FILES_SORTS = {
+      'id' => { label: 'Identifier', column: 'entities.identifier_sort' },
+      'filename' => { label: 'Filename', column: 'entities.title' },
+      'createdAt' => { label: 'Date added', column: 'essences.created_at' }
+    }.freeze
+
+    DECLARED_FILES_SORTS = FILES_SORTS.transform_values { |declaration| declaration.slice(:label) }.freeze
+
+    # Always available on /search and never on /entities or /files, so the spec forbids declaring it.
     RELEVANCE_SORT = 'relevance'.freeze
 
     ENTITIES_DEFAULT_SORT = 'id'.freeze
+    FILES_DEFAULT_SORT = 'id'.freeze
 
-    # Breaks /search ties so paging is stable; /entities breaks them on entities.id.
+    # Breaks /search ties so paging is stable; /entities and /files break them on entities.id.
     SORT_TIE_BREAKER = { field: 'full_identifier_sort', type: 'keyword' }.freeze
 
     # index_fields maps each internal entity_type to the index fields the advanced field searches

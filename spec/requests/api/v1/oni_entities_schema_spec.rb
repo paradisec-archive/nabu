@@ -7,7 +7,7 @@ describe 'Oni entities response schema', :no_catalog_upload, type: :request do
 
   before { essence }
 
-  it 'lists collections, items and files that conform to the 0.5.0 schema' do
+  it 'lists collections, items and files that conform to the 0.6.0 schema' do
     get '/api/v1/oni/entities'
 
     expect(response.parsed_body['entities'].pluck('entityType')).to include(
@@ -16,7 +16,7 @@ describe 'Oni entities response schema', :no_catalog_upload, type: :request do
     expect_valid_against_schema(response.parsed_body, '#/paths/~1entities/get/responses/200/content/application~1json/schema')
   end
 
-  it 'returns a single entity that conforms to the 0.5.0 Entity schema' do
+  it 'returns a single entity that conforms to the 0.6.0 Entity schema' do
     get "/api/v1/oni/entity/#{CGI.escape(repository_item_url(collection, item))}"
 
     expect(response).to have_http_status(:ok)

@@ -180,8 +180,8 @@ class Item < ApplicationRecord
   after_save :update_catalog_metadata
 
   after_commit :sync_collection_entity
-  after_commit :sync_essence_entities_privacy
-  after_commit :reindex_essences_if_permissions_changed
+  after_commit :sync_essence_entities
+  after_commit :reindex_essences_if_inherited_data_changed
 
   scope :public_items, -> { joins(:collection).where(private: false, collection: { private: false }) }
 
@@ -768,15 +768,15 @@ class Item < ApplicationRecord
     collection&.entity&.update!(items_count: collection.items.count)
   end
 
-  def sync_essence_entities_privacy
-    return unless saved_change_to_private?
+  def sync_essence_entities
+    return unless saved_change_to_private? || saved_change_to_originated_on?
 
     computed_private = private? || collection.private?
-    Entity.where(entity_type: 'Essence', entity_id: essence_ids).update_all(private: computed_private)
+    Entity.where(entity_type: 'Essence', entity_id: essences.select(:id)).update_all(private: computed_private, originated_on:)
   end
 
-  def reindex_essences_if_permissions_changed
-    return unless saved_change_to_private? || saved_change_to_collector_id? || saved_change_to_operator_id?
+  def reindex_essences_if_inherited_data_changed
+    return unless saved_change_to_private? || saved_change_to_collector_id? || saved_change_to_operator_id? || saved_change_to_originated_on?
 
     essences.reindex(mode: :async)
   end
