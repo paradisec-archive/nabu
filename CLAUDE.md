@@ -29,10 +29,9 @@ nabu_run bundle exec rubocop
 
 - Run tests with `nabu_run bin/test [paths]`. It prepares the test databases first. With no paths it runs the full suite in parallel;
   pass paths while iterating.
-- Each worktree automatically gets its own test databases, search indices and catalogue bucket. Never call `docker compose` directly,
-  and never invent database or index names.
-- `nabu_run` doesn't start OpenSearch. If another project holds host port 9200, the user recreates it on a free port with
-  `NABU_SEARCH_PORT=<port> docker compose up -d search`.
+- Each worktree automatically gets its own test databases, search indices and catalogue bucket. Never invent database or index names.
+- Start the services tests need yourself, without asking: `docker compose up -d db search s3`. If another project holds host port 9200,
+  prefix it with `NABU_SEARCH_PORT=<free port>`. Run everything else through `nabu_run`, not `docker compose`.
 - `bin/test_prune` (on the host, not via `nabu_run`) lists test databases, indices and buckets left by removed worktrees; `--delete` drops them.
   Only run it by hand.
 - Run `nabu_run bin/ci` before calling work done. It runs rubocop, Biome, knip, brakeman, bundle-audit and pnpm audit, then the full suite if those passed.
