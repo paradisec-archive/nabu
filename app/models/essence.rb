@@ -289,7 +289,7 @@ class Essence < ApplicationRecord
 
       languages_with_code: content_language_labels,
       **Language.search_data(item.content_languages),
-      countries: item.countries.map(&:name).uniq,
+      countries: item.country_names,
       collector_name: item.collector_name,
 
       encodingFormat: [mimetype],

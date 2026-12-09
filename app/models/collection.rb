@@ -280,7 +280,7 @@ class Collection < ApplicationRecord
       languages: languages.map(&:label).uniq,
       languages_with_code: content_languages.map(&:label).uniq,
       **Language.search_data(content_languages, labelled: languages + content_languages),
-      countries: countries.map(&:name).uniq,
+      countries: country_names,
 
       # Oni
       encodingFormat: essences.map(&:mimetype).uniq,
@@ -419,6 +419,10 @@ class Collection < ApplicationRecord
       id: identifier,
       items: item_counts[id]
     }
+  end
+
+  def country_names
+    countries.map(&:name).uniq.sort
   end
 
   def csv_countries
