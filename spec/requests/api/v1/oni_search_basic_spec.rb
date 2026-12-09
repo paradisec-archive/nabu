@@ -61,6 +61,32 @@ describe 'Oni basic search', :no_catalog_upload, :search, type: :request do
     end
   end
 
+  describe 'identifier matches' do
+    let!(:collection) { create(:collection, identifier: 'BB1', title: 'Bilinarra recordings') }
+
+    before do
+      %w[001 002 003].each { |identifier| create(:item, collection:, identifier:, title: "Bilinarra session #{identifier}") }
+      # A large Item index, as in production, gives the identifier a high IDF there too.
+      other = create(:collection, identifier: 'BB2', title: 'Other recordings')
+      create_list(:item, 100, collection: other, title: 'Unrelated session') # rubocop:disable FactoryBot/ExcessiveCreateList
+      Collection.reindex
+      Item.reindex
+    end
+
+    it 'ranks the collection whose identifier is the query above its items' do
+      post search_path, params: { query: 'bb1' }
+
+      expect(names.first).to eq('Bilinarra recordings')
+      expect(names).to include('Bilinarra session 001', 'Bilinarra session 002', 'Bilinarra session 003')
+    end
+
+    it 'ranks the item whose full identifier is the query first' do
+      post search_path, params: { query: 'BB1-002' }
+
+      expect(names.first).to eq('Bilinarra session 002')
+    end
+  end
+
   describe 'empty queries' do
     before do
       create(:collection, :reindex, title: 'Public collection')

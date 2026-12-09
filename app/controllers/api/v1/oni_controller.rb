@@ -20,6 +20,8 @@ module Api
       # segment inner-hit highlights must render identically for the frontend <mark> styling.
       HIGHLIGHT_TAG = '<mark class="font-bold">'
       HIGHLIGHT_END_TAG = '</mark>'
+      # Far above any text relevance score, which rarely exceeds tens.
+      IDENTIFIER_MATCH_BOOST = 1000
 
       def capabilities
       end
@@ -303,7 +305,18 @@ module Api
       # An unpaired double quote is ignored. Built here rather than by Searchkick, whose term handling
       # adds fuzzy matching, needs every word in one field, and treats '*' as match-all.
       def basic_search(query, search_options)
-        query_tree_search(basic_query_tree(query.query), search_options).indices_boost(Collection => 10, Item => 5, Essence => 1)
+        query_tree_search(basic_query_tree(query.query), search_options, should: identifier_match_boost(query.query))
+          .indices_boost(Collection => 10, Item => 5, Essence => 1)
+      end
+
+      # A query that is exactly a record's identifier (e.g. BB1, BB1-001) ranks that record first. Text
+      # relevance alone can't: an Item index full of e.g. BB1-001 gives "bb1" as high an IDF as the
+      # Collection index, so the collection's items outscore it.
+      def identifier_match_boost(text)
+        key = Collection.natural_sort_key(text.strip.delete('"'))
+        return [] if key.blank?
+
+        [{ constant_score: { filter: { term: { full_identifier_sort: key } }, boost: IDENTIFIER_MATCH_BOOST } }]
       end
 
       # nil when there is nothing to match, so everything matches.
@@ -320,7 +333,7 @@ module Api
 
       # The translated query decides what matches. Segment matches are fetched by a separate,
       # always-true clause: one nested inner_hits per query, as OpenSearch rejects duplicate names.
-      def query_tree_search(tree, search_options)
+      def query_tree_search(tree, search_options, should: [])
         translator = Oni::AdvancedQuery::Translator.new
 
         Searchkick.search('*', **search_options) do |payload|
@@ -330,6 +343,7 @@ module Api
           segments_query = translator.segments_query(tree)
           must << segments_inner_hits_clause(segments_query) if segments_query
           payload[:query][:bool][:must] = must
+          payload[:query][:bool][:should] = should if should.any?
         end
       end
 
