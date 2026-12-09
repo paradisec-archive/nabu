@@ -314,14 +314,16 @@ class CollectionsController < ApplicationController
       saved_items = 0
       added_items = ''
       failed_items = []
-      sheet.items.each do |item|
-        item.save!
-        saved_items += 1
-        added_items += "#{item.identifier}, "
-      rescue ActiveRecord::RecordInvalid, ActiveRecord::ValueTooLong => e
-        # A bad row (e.g. a title longer than the column allows) shouldn't abort the whole import or
-        # surface as a 500 — record it, keep the good rows, and report it back to the uploader.
-        failed_items << "#{item.identifier}: #{item.errors.full_messages.presence&.join(', ') || e.message}"
+      Item.batching_collection_reindex do
+        sheet.items.each do |item|
+          item.save!
+          saved_items += 1
+          added_items += "#{item.identifier}, "
+        rescue ActiveRecord::RecordInvalid, ActiveRecord::ValueTooLong => e
+          # A bad row (e.g. a title longer than the column allows) shouldn't abort the whole import or
+          # surface as a 500 — record it, keep the good rows, and report it back to the uploader.
+          failed_items << "#{item.identifier}: #{item.errors.full_messages.presence&.join(', ') || e.message}"
+        end
       end
       notice = +"SUCCESS: <b>#{saved_items}</b> items created/updated for collection #{@collection.identifier}<br/>"
       notice << sheet.notices.join('<br/>').truncate(500) << '<br />' unless sheet.notices.empty?

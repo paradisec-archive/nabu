@@ -87,6 +87,9 @@ class Collection < ApplicationRecord
   has_many :subject_languages, -> { distinct }, through: :items
   has_many :content_languages, -> { distinct }, through: :items
   has_many :essences, through: :items
+  has_many :data_categories, -> { distinct }, through: :items
+  has_many :data_types, -> { distinct }, through: :items
+  has_many :discourse_types, -> { distinct }, through: :items, source: :discourse_type
 
   has_many :collection_countries, dependent: :destroy
   has_many :countries, through: :collection_countries, validate: true
@@ -262,7 +265,9 @@ class Collection < ApplicationRecord
     %i[title description]
   end
   scope :search_import, lambda {
-                          includes(:university, :collector, :operator, :field_of_research, :languages, :countries, :admins, :users, :grants, :access_condition, :content_languages, :essences, items: %i[admins users])
+                          includes(:university, :collector, :operator, :field_of_research, :languages, :countries, :admins, :users, :grants,
+                                   :access_condition, :content_languages, :essences, :data_categories, :data_types, :discourse_types,
+                                   items: %i[admins users])
                         }
 
   def search_data
@@ -281,6 +286,9 @@ class Collection < ApplicationRecord
       languages_with_code: content_languages.map(&:label).uniq,
       **Language.search_data(content_languages, labelled: languages + content_languages),
       countries: country_names,
+      data_categories: data_categories.map(&:name),
+      data_types: data_types.map(&:name),
+      discourse_type_name: discourse_types.map(&:name),
 
       # Oni
       encodingFormat: essences.map(&:mimetype).uniq,

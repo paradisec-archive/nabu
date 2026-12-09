@@ -98,7 +98,7 @@ class Essence < ApplicationRecord
   scope :search_import, lambda {
     includes(item: [
       :collection, :collector, :operator,
-      :content_languages, :countries,
+      :content_languages, :countries, :data_categories, :data_types, :discourse_type,
       :admins, :users,
       { collection: %i[admins users] }
     ])
@@ -291,6 +291,9 @@ class Essence < ApplicationRecord
       **Language.search_data(item.content_languages),
       countries: item.country_names,
       collector_name: item.collector_name,
+      data_categories: item.data_category_names,
+      data_types: item.data_type_names,
+      discourse_type_name: item.discourse_type_name,
 
       encodingFormat: [mimetype],
       rootCollection: item.collection.identifier,

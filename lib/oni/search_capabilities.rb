@@ -92,6 +92,9 @@ module Oni
       'countries' => { type: 'string', label: 'Country' },
       'collector_name' => { type: 'string', label: 'Collector' },
       'access_condition_name' => { type: 'string', label: 'Access conditions' },
+      'data_categories' => { type: 'string', label: 'Data category' },
+      'data_types' => { type: 'string', label: 'Data type' },
+      'discourse_type_name' => { type: 'string', label: 'Discourse type' },
       'encodingFormat' => { type: 'string', label: 'Media type' },
       'rootCollection' => {
         type: 'string', label: 'Root collection',
