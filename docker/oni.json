@@ -249,6 +249,21 @@
         "help": "The language(s) of the content in this resource."
       },
       {
+        "display": "Data Category",
+        "name": "data_categories",
+        "help": "The kinds of material the resource holds, such as primary text, a lexicon or song."
+      },
+      {
+        "display": "Data Type",
+        "name": "data_types",
+        "help": "The form the material takes, such as sound, text or moving image."
+      },
+      {
+        "display": "Discourse Type",
+        "name": "discourse_type_name",
+        "help": "The genre of the language use, such as narrative, oratory or interactive discourse."
+      },
+      {
         "display": "File Format",
         "name": "encodingFormat",
         "help": "The media type."
@@ -257,15 +272,15 @@
     "mapConfig": {
       "boundingBox": {
         "topRight": {
-          "lat": -11.523088,
-          "lng": 162.649886
+          "lat": 30,
+          "lng": 180
         },
         "bottomLeft": {
-          "lat": -42.811522,
-          "lng": 108.64901
+          "lat": -45,
+          "lng": 80
         }
       },
-      "zoom": 8
+      "zoom": 3
     },
     "i18n": {
       "availableLocales": ["en"],
