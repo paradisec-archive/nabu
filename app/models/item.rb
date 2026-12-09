@@ -92,13 +92,15 @@ class Item < ApplicationRecord
   belongs_to :discourse_type, optional: true
 
   has_many :item_countries, dependent: :destroy
-  has_many :countries, through: :item_countries, validate: true
+  has_many :countries, through: :item_countries, validate: true,
+                       after_add: :search_dependents_changed!, after_remove: :search_dependents_changed!
 
   has_many :item_subject_languages, dependent: :destroy
   has_many :subject_languages, through: :item_subject_languages, source: :language, validate: true
 
   has_many :item_content_languages, dependent: :destroy
-  has_many :content_languages, through: :item_content_languages, source: :language, validate: true
+  has_many :content_languages, through: :item_content_languages, source: :language, validate: true,
+                               after_add: :search_dependents_changed!, after_remove: :search_dependents_changed!
 
   # Access grants live in the single polymorphic `permissions` table (see Permission). These are
   # exposed to Ability/CanCanCan as plain (non-polymorphic) associations keyed on grantable_id
@@ -124,10 +126,12 @@ class Item < ApplicationRecord
   has_many :agents, through: :item_agents, validate: true, source: :user
 
   has_many :item_data_categories, dependent: :destroy
-  has_many :data_categories, through: :item_data_categories, validate: true
+  has_many :data_categories, through: :item_data_categories, validate: true,
+                             after_add: :search_dependents_changed!, after_remove: :search_dependents_changed!
 
   has_many :item_data_types, dependent: :destroy
-  has_many :data_types, through: :item_data_types, validate: true
+  has_many :data_types, through: :item_data_types, validate: true,
+                        after_add: :search_dependents_changed!, after_remove: :search_dependents_changed!
 
   has_many :essences, dependent: :restrict_with_exception
   has_many :comments, as: :commentable, dependent: :destroy
@@ -181,7 +185,22 @@ class Item < ApplicationRecord
 
   after_commit :sync_collection_entity
   after_commit :sync_essence_entities
-  after_commit :reindex_essences_if_inherited_data_changed
+  after_commit :reindex_search_dependents
+
+  PENDING_COLLECTION_REINDEX = :item_pending_collection_reindex
+
+  # Reindexes each collection whose items changed once, after the block, instead of once per item save.
+  def self.batching_collection_reindex
+    return yield if ActiveSupport::IsolatedExecutionState[PENDING_COLLECTION_REINDEX]
+
+    pending = ActiveSupport::IsolatedExecutionState[PENDING_COLLECTION_REINDEX] = Set.new
+    begin
+      yield
+    ensure
+      ActiveSupport::IsolatedExecutionState[PENDING_COLLECTION_REINDEX] = nil
+    end
+    Collection.where(id: pending.to_a).reindex(mode: :async) if pending.any?
+  end
 
   scope :public_items, -> { joins(:collection).where(private: false, collection: { private: false }) }
 
@@ -388,8 +407,8 @@ class Item < ApplicationRecord
       subject_languages: subject_language_labels,
       countries: country_names,
       country_codes: countries.map(&:code).uniq,
-      data_categories: data_categories.map(&:name).uniq,
-      data_types: data_types.map(&:name).uniq,
+      data_categories: data_category_names,
+      data_types: data_type_names,
       filename: essences.map(&:filename).uniq,
       mimetype: essences.map(&:mimetype).uniq,
 
@@ -508,6 +527,14 @@ class Item < ApplicationRecord
 
   def country_names
     countries.map(&:name).uniq.sort
+  end
+
+  def data_category_names
+    data_categories.map(&:name).uniq
+  end
+
+  def data_type_names
+    data_types.map(&:name).uniq
   end
 
   def csv_countries
@@ -779,10 +806,28 @@ class Item < ApplicationRecord
     Entity.where(entity_type: 'Essence', entity_id: essences.select(:id)).update_all(private: computed_private, originated_on:)
   end
 
-  def reindex_essences_if_inherited_data_changed
-    return unless saved_change_to_private? || saved_change_to_collector_id? || saved_change_to_operator_id? || saved_change_to_originated_on?
+  # Essence and Collection search documents copy item fields.
+  def reindex_search_dependents
+    copied_fields_changed = @search_dependents_changed || saved_change_to_discourse_type_id?
+    @search_dependents_changed = false
 
-    essences.reindex(mode: :async)
+    if copied_fields_changed || saved_change_to_private? || saved_change_to_collector_id? || saved_change_to_operator_id? || saved_change_to_originated_on?
+      essences.reindex(mode: :async)
+    end
+
+    moved = saved_change_to_collection_id? && !previously_new_record?
+    reindex_collections([collection_id, collection_id_previously_was]) if copied_fields_changed || destroyed? || moved
+  end
+
+  def search_dependents_changed!(_record)
+    @search_dependents_changed = true
+  end
+
+  def reindex_collections(ids)
+    pending = ActiveSupport::IsolatedExecutionState[PENDING_COLLECTION_REINDEX]
+    return pending.merge(ids) if pending
+
+    Collection.where(id: ids).reindex(mode: :async)
   end
 
   def entity_sync_attributes

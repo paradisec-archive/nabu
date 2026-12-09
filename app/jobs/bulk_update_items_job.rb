@@ -9,7 +9,7 @@ class BulkUpdateItemsJob < ApplicationJob
     PaperTrail.request.whodunnit = current_user_id.to_s if current_user_id
 
     process_updates(updates)
-    update_items
+    Item.batching_collection_reindex { update_items }
   end
 
   private
