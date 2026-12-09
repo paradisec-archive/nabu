@@ -386,7 +386,7 @@ class Item < ApplicationRecord
       **Language.search_data(content_languages, labelled: content_languages + subject_languages),
       content_languages: content_language_labels,
       subject_languages: subject_language_labels,
-      countries: countries.map(&:name).uniq,
+      countries: country_names,
       country_codes: countries.map(&:code).uniq,
       data_categories: data_categories.map(&:name).uniq,
       data_types: data_types.map(&:name).uniq,
@@ -504,6 +504,10 @@ class Item < ApplicationRecord
       (south_limit && south_limit != 0) ||
       (west_limit && west_limit != 0) ||
       (east_limit && east_limit != 0)
+  end
+
+  def country_names
+    countries.map(&:name).uniq.sort
   end
 
   def csv_countries

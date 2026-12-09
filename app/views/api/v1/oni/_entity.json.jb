@@ -94,6 +94,8 @@ end
 if is_item || is_collection
   json[:description] = entity.entity.description.truncate(256)
   json[:language] = (is_item ? entity.entity.content_languages : entity.entity.languages).map(&:name)
+  json[:collector] = [entity.entity.collector_name]
+  json[:countries] = entity.entity.country_names if entity.entity.countries.any?
 
   if entity.private?
     json[:accessControl] = 'AccessControlList'

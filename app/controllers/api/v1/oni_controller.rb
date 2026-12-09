@@ -67,7 +67,7 @@ module Api
           .order(sort_column => query.order, id: query.order)
           .offset(query.offset)
           .limit(query.limit)
-          .includes(entity: [:access_condition, :languages, :content_languages, :collection, :essences])
+          .includes(entity: [:access_condition, :languages, :content_languages, :collector, :countries, :collection, :essences])
           .load
 
         # Preload associations needed for CanCan permission checks to avoid N+1 queries
@@ -273,8 +273,8 @@ module Api
         params = {
           models: [Collection, Item, Essence],
           model_includes: {
-            Collection => [:languages, :access_condition, :entity, items: :essences],
-            Item => [:content_languages, :access_condition, :collection, :entity],
+            Collection => [:languages, :collector, :countries, :access_condition, :entity, items: :essences],
+            Item => [:content_languages, :collector, :countries, :access_condition, :collection, :entity],
             Essence => [{ item: [:collection, :content_languages, :access_condition] }, :entity]
           },
           limit: query.limit,

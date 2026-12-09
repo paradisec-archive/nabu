@@ -50,6 +50,14 @@
     "search": {
       "searchDetails": [
         {
+          "field": "collector",
+          "label": "Collector"
+        },
+        {
+          "field": "countries",
+          "label": "Country"
+        },
+        {
           "field": "language",
           "label": "Language"
         }
