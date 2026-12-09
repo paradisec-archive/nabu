@@ -120,6 +120,21 @@ describe 'Oni search over extracted content', :no_catalog_upload, :search, type:
     expect(flat.dig('searchExtra', 'highlight', 'extracted_text').join).to include('<mark class="font-bold">kurrama</mark>')
   end
 
+  it 'returns essences whose extracted text is longer than the highlighter will analyse' do
+    long_text = "The kurrama word list #{'filler ' * 150_000}"
+    create(:essence, :reindex, item:, filename: 'long.txt', mimetype: 'text/plain', size: 16,
+                               extracted_content: long_text, extracted_content_type: 'text')
+
+    post search_path, params: { query: 'kurrama' }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['total']).to eq(1)
+
+    entity = find_entity('long.txt')
+    expect(entity).to be_present
+    expect(entity.dig('searchExtra', 'highlight', 'extracted_text').join).to include('<mark class="font-bold">kurrama</mark>')
+  end
+
   it 'matches flat extracted text and highlights it' do
     create(:essence, :reindex, item:, filename: 'notes.txt', mimetype: 'text/plain', size: 16,
                                extracted_content: 'The kurrama word list from the field trip', extracted_content_type: 'text')
