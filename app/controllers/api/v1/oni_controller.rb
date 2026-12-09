@@ -22,6 +22,10 @@ module Api
       HIGHLIGHT_END_TAG = '</mark>'
       # Far above any text relevance score, which rarely exceeds tens.
       IDENTIFIER_MATCH_BOOST = 1000
+      # Highlight only this many characters of each field. Without it, a field longer than the index's
+      # index.highlight.max_analyzed_offset (default 1,000,000) fails its whole shard and the page
+      # silently comes back short. Must not exceed that setting.
+      HIGHLIGHT_MAX_ANALYZER_OFFSET = 1_000_000
 
       def capabilities
       end
@@ -293,6 +297,8 @@ module Api
         else
           basic_search(query, params)
         end
+
+        report_shard_failures(@search)
       end
 
       private
@@ -337,6 +343,7 @@ module Api
         translator = Oni::AdvancedQuery::Translator.new
 
         Searchkick.search('*', **search_options) do |payload|
+          payload[:highlight][:max_analyzer_offset] = HIGHLIGHT_MAX_ANALYZER_OFFSET
           next if tree.nil?
 
           must = [translator.translate(tree)]
@@ -368,6 +375,7 @@ module Api
                     highlight: {
                       pre_tags: [HIGHLIGHT_TAG],
                       post_tags: [HIGHLIGHT_END_TAG],
+                      max_analyzer_offset: HIGHLIGHT_MAX_ANALYZER_OFFSET,
                       fields: { 'segments.text' => {}, 'segments.text.analyzed' => {} }
                     }
                   }
@@ -377,6 +385,16 @@ module Api
             minimum_should_match: 1
           }
         }
+      end
+
+      # Searchkick ignores failed shards, which return a short page that still claims the full total.
+      def report_shard_failures(search)
+        shards = search.response['_shards'] || {}
+        return unless shards['failed'].to_i.positive?
+
+        reasons = Array(shards['failures']).map { |failure| failure.dig('reason', 'reason') }.uniq
+        Rails.logger.error("Oni search: #{shards['failed']} of #{shards['total']} shards failed: #{reasons.join('; ')}")
+        Sentry.capture_message('Oni search shard failure', level: :error, extra: { shards: })
       end
 
       # relevance ignores order: best match first is the only useful relevance order.
