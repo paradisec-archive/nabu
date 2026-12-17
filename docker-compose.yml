@@ -14,6 +14,9 @@ services:
     build:
       context: .
       dockerfile: docker/app.dev.Dockerfile
+    # A runaway command dies in its container instead of taking the whole machine down
+    mem_limit: 8g
+    memswap_limit: 8g
     environment:
       # Null values, so an unset variable is absent in the container rather than
       # forwarded as an empty string the SDK would prefer over the mounted profile.
@@ -30,6 +33,8 @@ services:
       # records a different storeDir in node_modules/.modules.yaml and wants to
       # purge and reinstall node_modules every time you swap between the two.
       pnpm_config_store_dir: ${HOME}/.local/share/pnpm/store
+      # RuboCop otherwise starts a worker per core, each with its own copy of its memory
+      PARALLEL_PROCESSOR_COUNT: ${PARALLEL_PROCESSOR_COUNT:-4}
     volumes:
       - .:/rails
       - ./vendor/bundle:/usr/local/bundle
