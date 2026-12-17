@@ -42,6 +42,7 @@ nabu_run bundle exec rubocop
   runs `cdk deploy nabu-appstack-<env>` with AWS profile `nabu-<env>`, then force-redeploys `downloader`.
 - Prod is account 618916419351, stage 847483222616, both in ap-southeast-2, ECS cluster `nabu` (services app, jobs, downloader, oni, sentry).
 - The production image is the root `Dockerfile`. Keep its `RUBY_VERSION` ARG, `docker/app.dev.Dockerfile` and `.ruby-version` in step.
+  A new Ruby version may also need a newer `ruby/setup-ruby` pin in `.github/workflows/ci.yml`: `pnpm up -r` updates it.
 - To check what's running, read the image from the `app` service's task definition, log in with `aws ecr get-login-password`, then
   `docker buildx imagetools inspect <image>` and look for `RUBY_VERSION`.
 

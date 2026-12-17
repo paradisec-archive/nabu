@@ -4,12 +4,17 @@ update:
 autoDedupe: true
 saveTypes: true
 
+lockfile:
+  includeResolutionSettings: true
+
 packages:
   - cdk
   - cdk/docker/mediaflux
 
 allowBuilds:
+  # Transitive via sass, for --watch; does nothing unless npm_config_build_from_source is set.
   "@parcel/watcher": true
+  # Downloads its platform binary if missing; bundles our JavaScript.
   esbuild: true
+  # Installs the git hooks.
   lefthook: true
-  unrs-resolver: true

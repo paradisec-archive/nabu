@@ -26,8 +26,8 @@ import * as sqs from 'aws-cdk-lib/aws-sqs';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 
-import { acknowledgeNag } from './nag';
-import type { AppProps } from './types';
+import { acknowledgeNag } from './nag.ts';
+import type { AppProps } from './types.ts';
 
 const SENTRY_DSN = 'https://aa8f28b06df84f358949b927e85a924e@o4504801902985216.ingest.sentry.io/4504801910980608';
 

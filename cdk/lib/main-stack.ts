@@ -9,8 +9,8 @@ import type * as sqs from 'aws-cdk-lib/aws-sqs';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 
-import { acknowledgeNag } from './nag';
-import type { Environment } from './types';
+import { acknowledgeNag } from './nag.ts';
+import type { Environment } from './types.ts';
 
 export class MainStack extends cdk.Stack {
   public catalogBucket: s3.IBucket;

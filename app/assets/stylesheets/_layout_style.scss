@@ -203,11 +203,6 @@ body.bp {
       border-bottom: #000 solid 1px;
     }
 
-    td:nth-child(1),
-    th:nth-child(1) {
-      border-left: none;
-    }
-
     th span.ui-icon {
       float: right;
     }
@@ -316,8 +311,30 @@ body.bp {
     }
   }
 
+  table.table {
+    td:nth-child(1),
+    th:nth-child(1) {
+      border-left: none;
+    }
+  }
+
   .choices {
     margin-bottom: inherit;
+  }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="date"],
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 7px;
+    margin: 0 7px 0 0;
+
+    &#search {
+      width: 300px;
+    }
   }
 
   input[type="text"],
@@ -354,18 +371,11 @@ body.bp {
     }
   }
 
-  input[type="text"],
-  input[type="email"],
-  input[type="password"],
-  input[type="date"],
-  textarea {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 7px;
-    margin: 0 7px 0 0;
+  .comment_body {
+    font-family: "Lucida Console", monospace;
 
-    &#search {
-      width: 300px;
+    button {
+      float: right;
     }
   }
 
@@ -385,7 +395,24 @@ body.bp {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.4),
       0 1px 1px rgba(0, 0, 0, 0.2);
+  }
 
+  .comment_body {
+    input[type="submit"],
+    .button {
+      float: right;
+    }
+  }
+
+  .report-sender-form {
+    input[type="submit"] {
+      margin-left: 40px;
+    }
+  }
+
+  input[type="submit"],
+  button:not(.choices__button):not(.link-button),
+  .button {
     &:hover,
     &:focus {
       background: #356094;
@@ -429,10 +456,6 @@ body.bp {
     }
   }
 
-  #statistics tr td:first-child {
-    text-align: right;
-  }
-
   // audio / video
   #media_item {
     text-align: center;
@@ -447,16 +470,6 @@ body.bp {
   // comments
   #no_comments {
     font-style: italic;
-  }
-
-  .comment_body {
-    font-family: "Lucida Console", monospace;
-
-    input[type="submit"],
-    button,
-    .button {
-      float: right;
-    }
   }
 
   .comment_who {
@@ -481,6 +494,10 @@ body.bp {
     fieldset {
       background: whiteSmoke;
     }
+  }
+
+  #statistics tr td:first-child {
+    text-align: right;
   }
 
   // choices.js
@@ -618,6 +635,14 @@ body.bp {
       }
     }
 
+    .grant-id {
+      padding: 0.2rem 0;
+
+      span {
+        font-style: italic;
+      }
+    }
+
     > div {
       padding: 0.2rem 0.4rem;
       margin: 0.4rem 0.2rem;
@@ -631,26 +656,12 @@ body.bp {
         border-bottom: 1px solid #aaa;
       }
     }
-
-    .grant-id {
-      padding: 0.2rem 0;
-
-      span {
-        font-style: italic;
-      }
-    }
   }
 
   #licence-footer {
     clear: both;
     padding-top: 1.5rem;
     text-align: center;
-  }
-
-  .report-sender-form {
-    input[type="submit"] {
-      margin-left: 40px;
-    }
   }
 
   // access condition status icons
@@ -711,36 +722,14 @@ body.bp {
 
       li {
         float: left;
-        display: inline;
+        display: block;
+        padding-right: 0;
+        padding-left: 0;
         margin-left: 0;
-
+        line-height: 32px;
         white-space: nowrap;
         list-style-type: none;
         list-style-image: none;
-
-        &:first-child,
-        &.first {
-          padding-left: 0;
-        }
-
-        &:last-child {
-          padding-right: 0;
-        }
-
-        &.last {
-          padding-right: 0;
-        }
-
-        padding: {
-          right: 0px;
-          left: 0px;
-        }
-      }
-
-      li {
-        float: left;
-        display: block;
-        line-height: 32px;
         border-width: 0 2px 0 1px;
 
         a {
@@ -764,6 +753,19 @@ body.bp {
             background: #20538d;
           }
         }
+
+        &:first-child,
+        &.first {
+          padding-left: 0;
+        }
+
+        &:last-child {
+          padding-right: 0;
+        }
+
+        &.last {
+          padding-right: 0;
+        }
       }
 
       li:last-child {
@@ -773,12 +775,6 @@ body.bp {
       }
     }
   }
-
-  $blue: #e5ecf9;
-  $page_background: $blue;
-  $table_header_bg: darken($blue, 25);
-  $table_row_odd: darken($blue, 10);
-  $table_row_even: $blue;
 }
 
 .full-width {

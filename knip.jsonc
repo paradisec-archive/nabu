@@ -11,8 +11,6 @@
         "tailwind-active_admin.config.mjs"
       ],
       "project": ["app/javascript/**/*.{js,ts}", "*.{js,mjs,ts}"],
-      // the glob in the esbuild build script
-      "ignoreUnresolved": ["app/javascript/\\*\\.\\*"],
       // pulled in by `@import "tailwindcss"` in active_admin.css
       "ignoreDependencies": ["tailwindcss"]
     },

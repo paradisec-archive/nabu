@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib';
-import { AppStack } from '../lib/app-stack';
-import { DrStack } from '../lib/dr-stack';
-import { MainStack } from '../lib/main-stack';
-import { acknowledgeNag, NabuSolutionsChecks } from '../lib/nag';
-import type { AppProps, Environment } from '../lib/types';
+import { AppStack } from '../lib/app-stack.ts';
+import { DrStack } from '../lib/dr-stack.ts';
+import { MainStack } from '../lib/main-stack.ts';
+import { acknowledgeNag, NabuSolutionsChecks } from '../lib/nag.ts';
+import type { AppProps, Environment } from '../lib/types.ts';
 
 const globals = {
   appName: 'nabu',
