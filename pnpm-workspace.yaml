@@ -12,7 +12,7 @@ packages:
   - cdk/docker/mediaflux
 
 allowBuilds:
-  # Builds the native file watcher from source when no prebuilt binary fits; sass --watch uses it.
+  # Transitive via sass, for --watch; does nothing unless npm_config_build_from_source is set.
   "@parcel/watcher": true
   # Downloads its platform binary if missing; bundles our JavaScript, and tsx runs the CDK app with it.
   esbuild: true
