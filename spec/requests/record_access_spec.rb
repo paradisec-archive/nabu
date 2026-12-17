@@ -129,4 +129,24 @@ describe 'Record access', :no_catalog_upload, type: :request do
       expect(look_up).to eq('email' => 'person@example.com')
     end
   end
+
+  describe 'items reached through GraphQL' do
+    let(:viewer) { create(:user) }
+    let(:collection) { create(:collection, private: false) }
+    let(:visible) { create(:item, collection:, private: false, access_condition: open_access) }
+
+    before do
+      create(:item, collection: create(:collection, private: true), title: 'Hidden item', private: true, access_condition: visible.access_condition)
+      Permission.create!(grantable: visible, user: viewer, level: :read)
+      sign_in viewer
+    end
+
+    it 'leaves out private items in nested lists' do
+      query = "{ item(fullIdentifier: \"#{visible.full_identifier}\") { access_condition { items { title } } } }"
+      post '/graphql', params: { query: }
+
+      titles = response.parsed_body.dig('data', 'item', 'access_condition', 'items').compact.pluck('title')
+      expect(titles).not_to include('Hidden item')
+    end
+  end
 end

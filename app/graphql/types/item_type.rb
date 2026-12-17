@@ -1,4 +1,8 @@
 class Types::ItemType < Types::BaseObject
+  def self.authorized?(object, context)
+    super && context[:current_ability].can?(:read, object)
+  end
+
   field :access_class, String, null: true, camelize: false
   field :access_condition, Types::AccessConditionType, null: true, camelize: false
   field :access_condition_name, String, null: true, camelize: false

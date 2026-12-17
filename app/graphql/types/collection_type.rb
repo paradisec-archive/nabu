@@ -1,4 +1,8 @@
 class Types::CollectionType < Types::BaseObject
+  def self.authorized?(object, context)
+    super && context[:current_ability].can?(:read, object)
+  end
+
   field :id, ID, null: false
 
   field :content_languages, [Types::LanguageType, null: true], null: true, camelize: false
