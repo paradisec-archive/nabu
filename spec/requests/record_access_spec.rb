@@ -110,4 +110,23 @@ describe 'Record access', :no_catalog_upload, type: :request do
       expect(item.reload).to have_attributes(collection_id: collection.id, identifier: '001', title: 'New title')
     end
   end
+
+  describe 'looking up a user by unikey' do
+    before { create(:user, unikey: 'abcd1234', email: 'person@example.com') }
+
+    def look_up
+      post '/graphql', params: { query: '{ userByUnikey(unikey: "abcd1234") { email } }' }
+      response.parsed_body.dig('data', 'userByUnikey')
+    end
+
+    it 'is refused to a grant holder' do
+      sign_in create(:user, :with_grant)
+      expect(look_up).to be_nil
+    end
+
+    it 'works for an admin' do
+      sign_in create(:admin_user)
+      expect(look_up).to eq('email' => 'person@example.com')
+    end
+  end
 end

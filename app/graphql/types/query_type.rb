@@ -199,7 +199,7 @@ module Types
 
     def user_by_unikey(unikey:)
       u = User.find_by!(unikey:)
-      authorize! :read, u
+      authorize! :manage, u
 
       u
     end
