@@ -11,6 +11,7 @@ class ApplicationController < ActionController::Base
   before_action :validate_per_page_param
   before_action :set_paper_trail_whodunnit
   before_action :enforce_terms_acceptance
+  before_action :require_nabu_access, unless: :devise_controller?
 
   private
 
@@ -102,6 +103,26 @@ class ApplicationController < ActionController::Base
         redirect_to terms_path
       end
     end
+  end
+
+  def require_nabu_access
+    return unless current_user
+    return if current_user.nabu_access?
+
+    respond_to do |format|
+      format.html { redirect_to oni_location, allow_other_host: true }
+      format.any { head :forbidden }
+    end
+  end
+
+  def oni_location
+    collection_identifier = params[:collection_id] || (controller_name == 'collections' && params[:id])
+    item_identifier = controller_name == 'items' ? params[:id] : params[:item_id]
+
+    return helpers.oni_item_url(collection_identifier, item_identifier) if collection_identifier.present? && item_identifier.present?
+    return helpers.oni_collection_url(collection_identifier) if collection_identifier.present?
+
+    Rails.application.config.oni_url
   end
 
   def validate_per_page_param

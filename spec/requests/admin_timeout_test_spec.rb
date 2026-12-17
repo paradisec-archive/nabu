@@ -28,7 +28,7 @@ describe 'Admin timeout test', type: :request do
   end
 
   it 'is not reachable by non-admins' do
-    sign_in create(:user, admin: false)
+    sign_in create(:user, :with_grant)
     get '/admin/timeout_test'
 
     expect(response).to redirect_to(new_user_session_path)

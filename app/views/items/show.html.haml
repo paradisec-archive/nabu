@@ -288,17 +288,18 @@
           %th Comments
           %td= h(@item.admin_comment).gsub(/\n/, '<br/>').html_safe
 
-  %fieldset
-    %legend Metadata
+  - if can?(:public_ro_crate, @item)
+    %fieldset
+      %legend Metadata
 
-    %table.form.show
-      %tr
-        %th RO-Crate Metadata
-        %td
-          %ul
-            %li= link_to 'Download', public_ro_crate_collection_item_path(@collection, @item)
-            - if admin_user_signed_in?
-              %li= link_to 'Download (with private metadata)', private_ro_crate_collection_item_path(@collection, @item)
+      %table.form.show
+        %tr
+          %th RO-Crate Metadata
+          %td
+            %ul
+              %li= link_to 'Download', public_ro_crate_collection_item_path(@collection, @item)
+              - if can?(:private_ro_crate, @item)
+                %li= link_to 'Download (with private metadata)', private_ro_crate_collection_item_path(@collection, @item)
 
   %fieldset
     %legend Comments

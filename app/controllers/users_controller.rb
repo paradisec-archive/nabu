@@ -14,12 +14,8 @@ class UsersController < ApplicationController
       end
     @users = @users.order('first_name, last_name')
     match = "%#{params[:q]}%"
-    @users = @users.where(User.arel_table[:first_name].matches(match))
-      .or(@users.where(User.arel_table[:last_name].matches(match)))
-      .or(@users.where(User.arel_table[:address].matches(match)))
-      .or(@users.where(User.arel_table[:address2].matches(match)))
-      .or(@users.where(User.arel_table[:country].matches(match)))
-      .or(@users.where(User.arel_table[:email].matches(match)))
+    searched = current_user.admin? ? %i[first_name last_name address address2 country email] : %i[first_name last_name]
+    @users = searched.map { |column| @users.where(User.arel_table[column].matches(match)) }.reduce(:or)
 
     @users = @users.limit(100)
 

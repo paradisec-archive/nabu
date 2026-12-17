@@ -9,7 +9,9 @@ class CollectionsController < ApplicationController
   # other action - including HTML index/show and search - stays login-gated. (Conditional
   # skip_before_action is unreliable here, so we skip wholesale and re-add with the condition.)
   skip_before_action :authenticate_user!
-  before_action :authenticate_user!, unless: -> { request.format.geo_json? && action_name.in?(%w[index show]) }
+  skip_before_action :require_nabu_access
+  before_action :authenticate_user!, unless: :geo_json_feed?
+  before_action :require_nabu_access, unless: :geo_json_feed?
 
   before_action :find_item, only: %i[show edit]
   before_action :tidy_params, only: %i[create update bulk_update]
@@ -345,6 +347,10 @@ class CollectionsController < ApplicationController
   end
 
   private
+
+  def geo_json_feed?
+    request.format.geo_json? && action_name.in?(%w[index show])
+  end
 
   # So we can include things and solve N + 1 queries
   def find_item

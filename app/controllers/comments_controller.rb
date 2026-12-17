@@ -12,6 +12,7 @@ class CommentsController < ApplicationController
     raise ActionController::BadRequest, 'Invalid commentable_type' unless klass
 
     resource = klass.find(params[:commentable_id])
+    authorize! :read, resource
     @comment = resource.comments.build(comment_params)
     authorize! :create, @comment
     @comment.owner = current_user

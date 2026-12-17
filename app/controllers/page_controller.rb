@@ -1,11 +1,12 @@
 class PageController < ApplicationController
   skip_before_action :authenticate_user!, only: %i[contact glossary apidoc]
+  skip_before_action :require_nabu_access, only: %i[contact glossary apidoc]
 
   def dashboard
     @page_title = 'Nabu - Dashboard'
     @name = current_user.name
 
-    collections = Collection.where('collector_id = :user_id OR operator_id = :user_id', user_id: current_user.id)
+    collections = Collection.where(id: current_user.permissions.where(grantable_type: 'Collection').select(:grantable_id))
     collections = if Collection.column_names.include?(params[:sort])
                     direction = params[:direction] == 'asc' ? 'asc' : 'desc'
                     collections.order("#{params[:sort]} #{direction}")
@@ -15,14 +16,14 @@ class PageController < ApplicationController
     @num_collections = collections.count
     @collections = collections.page(params[:collections_page]).per(params[:collections_per_page])
 
-    items = Item.includes(:collection).where(collector_id: current_user).order(:updated_at)
+    items = Item.includes(:collection).where(id: current_user.permissions.where(grantable_type: 'Item').select(:grantable_id)).order(:updated_at)
     @num_items = items.count
     @items = items.page(params[:items_page]).per(params[:items_per_page])
 
     @comments = Comment.owned_by(current_user)
     @num_comments = @comments.count
 
-    @comments_left = Item.includes(:comments).where(collector_id: current_user).map(&:comments).flatten
+    @comments_left = Comment.where(commentable_type: 'Item', commentable_id: Item.with_grant_for(current_user).select(:id))
     @num_comments_left = @comments_left.count
 
     item_counts = Item.group(:collection_id).count

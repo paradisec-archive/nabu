@@ -44,7 +44,7 @@ describe 'Language rendering', type: :request do
       stub_request(:get, LanguageRefresh::GlottologStage::RELEASES_URL).to_return(body: { tag_name: 'v5.3' }.to_json)
       stub_request(:get, format(LanguageRefresh::GlottologStage::LANGUAGES_URL, 'v5.3'))
         .to_return(body: Rails.root.join('spec/support/data/language_refresh/glottolog-languages.csv').read)
-      sign_in create(:user)
+      sign_in create(:user, :with_grant)
     end
 
     it 'answers with the Bounding box the Refresh filled from the Source point' do

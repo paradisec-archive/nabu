@@ -32,6 +32,10 @@ class ApplicationUser
     true
   end
 
+  def nabu_access?
+    true
+  end
+
   def contact_only?
     false
   end
@@ -47,6 +51,7 @@ end
 
 class ApiController < ApplicationController
   skip_before_action :authenticate_user!
+  skip_before_action :require_nabu_access
   skip_before_action :verify_authenticity_token
 
   prepend_before_action :doorkeeper_authorize_optional

@@ -144,7 +144,7 @@
           %th Media
           %td= h(@collection.media).gsub(/\n/, '<br/>').html_safe
 
-        - if @collection.has_deposit_form?
+        - if @collection.has_deposit_form? && can?(:deposit_form, @collection)
           %tr
             %th Deposit form
             %td= link_to 'Download', deposit_form_collection_path(@collection)
@@ -213,17 +213,18 @@
             %th
             %td= link_to 'Download Essences CSV', essences_csv_collection_path(@collection, format: :csv)
 
-    %fieldset
-      %legend Metadata
+    - if can?(:public_ro_crate, @collection)
+      %fieldset
+        %legend Metadata
 
-      %table.form.show
-        %tr
-          %th RO-Crate Metadata
-          %td
-            %ul
-              %li= link_to 'Download', public_ro_crate_collection_path(@collection)
-              - if admin_user_signed_in?
-                %li= link_to 'Download (with private metadata)', private_ro_crate_collection_path(@collection)
+        %table.form.show
+          %tr
+            %th RO-Crate Metadata
+            %td
+              %ul
+                %li= link_to 'Download', public_ro_crate_collection_path(@collection)
+                - if can?(:private_ro_crate, @collection)
+                  %li= link_to 'Download (with private metadata)', private_ro_crate_collection_path(@collection)
 
   .right
     - if can? :destroy, @collection

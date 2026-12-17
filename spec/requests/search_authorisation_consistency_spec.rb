@@ -16,7 +16,7 @@ require 'cancan/matchers'
 # read paths for items, collections and essences. See the cross-reference notes in ability.rb and
 # app/controllers/concerns/has_search.rb.
 describe 'Search/Ability authorisation consistency', :search, type: :request do
-  let!(:user) { create(:user) }
+  let!(:user) { create(:user, :with_grant) }
   let!(:collection) { create(:collection, identifier: 'PRIVCOLL', private: true) }
   let!(:item) { create(:item, identifier: 'SECRETITEM', collection:, private: true) }
 

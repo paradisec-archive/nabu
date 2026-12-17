@@ -203,6 +203,11 @@ class Item < ApplicationRecord
   end
 
   scope :public_items, -> { joins(:collection).where(private: false, collection: { private: false }) }
+  scope :with_grant_for, lambda { |user|
+    grants = user.permissions
+    where(id: grants.where(grantable_type: 'Item').select(:grantable_id))
+      .or(where(collection_id: grants.where(grantable_type: 'Collection').select(:grantable_id)))
+  }
 
   def default_map_boundaries?
     return false unless north_limit && south_limit && east_limit && west_limit

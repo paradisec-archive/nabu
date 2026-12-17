@@ -131,6 +131,8 @@ class Ability
     # Only admins can create a collection
     cannot :create, Collection
 
+    can :public_ro_crate, Collection, collection_permissions: { user_id: user.id }
+
     can :advanced_search, Collection
     cannot :search_csv, Collection
     cannot :bulk_edit, Collection
@@ -169,11 +171,14 @@ class Ability
     can :manage, Item, item_permissions: { user_id: user.id, level: 'edit' }
     can :read, Entity, entity_type: 'Item', item: { item_permissions: { user_id: user.id, level: 'edit' } }
 
+    can :public_ro_crate, Item, item_permissions: { user_id: user.id }
+    can :public_ro_crate, Item, collection_grant_permissions: { user_id: user.id }
+    cannot %i[destroy private_ro_crate], Item
+
     can :advanced_search, Item
     can :new_report, Item
     can :send_report, Item
     can :report_sent, Item
-    can :graphql, Item
 
     cannot :search_csv, Item
     cannot :bulk_edit, Item

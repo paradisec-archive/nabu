@@ -7,7 +7,7 @@ describe 'Users picker', type: :request do
   let!(:real_user) { create(:user, first_name: 'Real', last_name: 'Researcher') }
   let!(:contact) { create(:user, :contact_only, first_name: 'Contact', last_name: 'Person') }
 
-  before { sign_in create(:user) }
+  before { sign_in create(:user, :with_grant) }
 
   def picker_ids(params)
     get users_path, params: params
@@ -30,5 +30,21 @@ describe 'Users picker', type: :request do
     ids = picker_ids(q: 'Person')
 
     expect(ids).to include(contact.id)
+  end
+
+  it 'matches non-admins on names only' do
+    create(:user, first_name: 'Hidden', last_name: 'Person', email: 'findme@example.com')
+
+    expect(picker_ids(q: 'findme')).to be_empty
+  end
+
+  context 'when an admin searches' do
+    before { sign_in create(:admin_user) }
+
+    it 'also matches on email' do
+      found = create(:user, first_name: 'Hidden', last_name: 'Person', email: 'findme@example.com')
+
+      expect(picker_ids(q: 'findme')).to contain_exactly(found.id)
+    end
   end
 end

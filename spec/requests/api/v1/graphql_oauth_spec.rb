@@ -256,8 +256,17 @@ describe 'GraphQL OAuth Authorization', type: :request do
   end
 
   describe 'User Authentication' do
-    let(:user) { create(:user) }
+    let(:user) { create(:user, :with_grant) }
     let(:admin_user) { create(:admin_user) }
+
+    context 'when an Oni-only user uses their token' do
+      let(:token) { create(:user_public_token, resource_owner_id: create(:user).id) }
+
+      it 'is refused' do
+        result = execute_graphql_with_token(collection_query, token, variables: { identifier: collection.identifier })
+        expect(result['errors'][0]['message']).to eq('Nabu access requires a grant')
+      end
+    end
 
     context 'user with public scope token' do
       let(:token) { create(:user_public_token, resource_owner_id: user.id) }

@@ -12,6 +12,14 @@ FactoryBot.define do
       admin { true }
     end
 
+    # Without callbacks, so the unrelated collection never reaches the search index.
+    trait :with_grant do
+      after(:create) do |user|
+        collection = Searchkick.callbacks(false) { create(:collection) }
+        Permission.insert!({ user_id: user.id, grantable_type: 'Collection', grantable_id: collection.id, level: 'read' })
+      end
+    end
+
     trait :contact_only do
       contact_only { true }
       email { nil }

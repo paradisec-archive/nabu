@@ -54,7 +54,8 @@
               %td= collection.created_at.to_date
               %td
                 = link_to 'View', collection
-                = link_to 'Edit', edit_collection_path(collection)
+                - if can?(:update, collection)
+                  = link_to 'Edit', edit_collection_path(collection)
 
     = paginate @collections, :param_name => :collections_page
 
@@ -88,7 +89,8 @@
             %td= item.created_at.to_date
             %td
               = link_to 'View', [item.collection, item]
-              = link_to 'Edit', edit_collection_item_path(item.collection, item)
+              - if can?(:update, item)
+                = link_to 'Edit', edit_collection_item_path(item.collection, item)
 
 .column.span-24
 
