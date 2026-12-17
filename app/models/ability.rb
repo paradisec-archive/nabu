@@ -191,9 +191,9 @@ class Ability
     # Essence
     #############
 
-    can %i[read download display entities], Essence,
-      item: { access_condition: { name: 'Open (subject to agreeing to PDSC access conditions)' } }
-    can %i[read download], Entity, entity_type: 'Essence', essence: { item: { access_condition: { name: 'Open (subject to agreeing to PDSC access conditions)' } } }
+    open_public_item = { private: false, collection: { private: false }, access_condition: { name: 'Open (subject to agreeing to PDSC access conditions)' } }
+    can %i[read download display entities], Essence, item: open_public_item
+    can %i[read download], Entity, entity_type: 'Essence', essence: { item: open_public_item }
     can %i[read download display], Essence, item: { collection: { collection_permissions: { user_id: user.id, level: 'edit' } } }
     can %i[read download], Entity, entity_type: 'Essence', essence: { item: { collection: { collection_permissions: { user_id: user.id, level: 'edit' } } } }
     can %i[read download display], Essence, item: { collection: { collection_permissions: { user_id: user.id, level: 'read' } } }
