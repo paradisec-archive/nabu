@@ -210,3 +210,11 @@ aws secretsmanager list-secrets
 
 aws secretsmanager put-secret-value --secret-id ARN --secret-string "{\"site_key\":\"***\", \"secret_key\":\"***\"}"
 ```
+
+## New Rails version
+
+Generate a fresh app to compare our config with the new defaults
+
+```bash
+rails new nabu --database=mysql --javascript=esbuild --css=sass --skip-action-cable --skip-kamal
+```
