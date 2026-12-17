@@ -76,4 +76,20 @@ describe 'Record access', :no_catalog_upload, type: :request do
       expect(item.reload).to have_attributes(title: 'Title of item', private: true)
     end
   end
+
+  describe 'duplicating an item' do
+    let(:editor) { create(:user) }
+    let(:collection) { create(:collection) }
+    let(:other_item) { create(:item, private: true, admin_comment: 'Staff only note') }
+
+    before do
+      Permission.create!(grantable: collection, user: editor, level: :edit)
+      sign_in editor
+    end
+
+    it 'refuses an item the user cannot edit' do
+      get new_collection_item_path(collection, id: other_item.id)
+      expect(response.body).not_to include('Staff only note')
+    end
+  end
 end

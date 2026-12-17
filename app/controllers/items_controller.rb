@@ -25,6 +25,7 @@ class ItemsController < ApplicationController
 
     # For creating duplicate items
     existing = Item.find(params[:id])
+    authorize! :update, existing
     attributes = existing.attributes.select do |attr, _value|
       Item.column_names.include?(attr.to_s)
     end
