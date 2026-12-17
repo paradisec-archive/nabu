@@ -21,4 +21,18 @@ describe 'Record access', :no_catalog_upload, type: :request do
       expect(response.parsed_body).not_to have_key('location')
     end
   end
+
+  describe 'the GeoJSON feed of a public collection' do
+    let(:collection) { create(:collection, private: false) }
+
+    it 'leaves out private items' do
+      create(:item, collection:, title: 'Visible item', private: false)
+      create(:item, collection:, title: 'Hidden item', private: true)
+
+      get collection_path(collection, format: :geo_json)
+
+      expect(response.body).to include('Visible item')
+      expect(response.body).not_to include('Hidden item')
+    end
+  end
 end

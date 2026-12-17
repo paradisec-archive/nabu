@@ -100,7 +100,7 @@ class CollectionsController < ApplicationController
               display: 'disabled'
             }
           },
-          features: @collection.items.map { |item| item.as_geo_json(repository_item_url(@collection, item)) }.compact
+          features: @collection.items.accessible_by(current_ability).map { |item| item.as_geo_json(repository_item_url(@collection, item)) }.compact
         }
 
         render json:
