@@ -51,6 +51,9 @@ const baseImageHash = (...images: string[]) =>
     })
     .join(',');
 
+// Not named Dockerfile, because CDK would then add the root Dockerfile to the asset hash too
+const MEDIAFLUX_DOCKERFILE = 'cdk/docker/mediaflux/mediaflux.Dockerfile';
+
 // The ceiling here is the VPC, not the Fargate vCPU quota: the application subnets are /28s, so
 // there are only a few dozen task addresses in the whole account.
 const MEDIAFLUX_JOB_VCPUS = 4;
@@ -728,7 +731,10 @@ export class AppStack extends cdk.Stack {
 
     if (env === 'prod') {
       const image = new ecrAssets.DockerImageAsset(this, 'CopyToMediafluxImage', {
-        directory: 'docker/mediaflux',
+        directory: '..',
+        file: MEDIAFLUX_DOCKERFILE,
+        // CDK reads only the root .dockerignore, which excludes /cdk
+        exclude: readFileSync(`../${MEDIAFLUX_DOCKERFILE}.dockerignore`, 'utf8').split('\n').filter(Boolean),
         extraHash: baseImageHash('node:lts-slim'),
       });
 

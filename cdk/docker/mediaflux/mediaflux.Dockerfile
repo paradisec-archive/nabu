@@ -1,3 +1,19 @@
+# Build from the repo root, so the lockfile is in the context:
+# docker build -f cdk/docker/mediaflux/mediaflux.Dockerfile .
+
+FROM node:lts-slim AS build
+
+WORKDIR /repo
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY cdk/docker/mediaflux/package.json cdk/docker/mediaflux/
+
+RUN npm install -g "$(node -p 'require("./package.json").packageManager')"
+
+# deploy accepts a stale lockfile, so the frozen install has to come first
+RUN pnpm install --prod --frozen-lockfile --filter mediaflux-archive \
+  && pnpm --filter mediaflux-archive deploy --prod /deploy
+
 FROM node:lts-slim
 
 ARG MF_CLIENT_VERSION=0.8.6
@@ -26,11 +42,7 @@ ENV MFLUX_PORT=443
 ENV MFLUX_DOMAIN=local
 ENV MFLUX_TRANSPORT=https
 
-# Install Node dependencies
-COPY package.json /app/package.json
-RUN npm install -g pnpm && pnpm install --prod
-
-COPY archive.ts /app/archive.ts
-COPY inventory.ts /app/inventory.ts
+COPY --from=build /deploy/node_modules /app/node_modules
+COPY cdk/docker/mediaflux/package.json cdk/docker/mediaflux/archive.ts cdk/docker/mediaflux/inventory.ts /app/
 
 CMD ["node", "/app/archive.ts"]
