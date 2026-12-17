@@ -52,7 +52,7 @@ class PageController < ApplicationController
 
   private
 
-  # Admins hold no grants, so their dashboard keeps showing the records they are named on.
+  # Admins can read everything, so their dashboard lists the records they are named on instead.
   def dashboard_collection_ids
     return Collection.where('collector_id = :id OR operator_id = :id', id: current_user.id).select(:id) if current_user.admin?
 

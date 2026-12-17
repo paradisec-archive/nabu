@@ -112,9 +112,20 @@ describe 'Nabu access', type: :request do
         expect(response).to have_http_status(:ok)
       end
 
-      it 'does not send an essence download to Oni' do
-        get download_collection_item_essence_path(collection, item, essence)
-        expect(response.location.to_s).not_to start_with(oni_url)
+      it 'downloads an essence' do
+        expect { get download_collection_item_essence_path(collection, item, essence) }.to change(Download, :count).by(1)
+      end
+
+      it 'shows search and advanced search' do
+        get search_items_path
+        expect(response).to have_http_status(:ok)
+        get advanced_search_items_path
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'sends the downloads report' do
+        post send_report_items_path
+        expect(response).to redirect_to(report_sent_items_path)
       end
 
       it 'accepts GraphQL' do
