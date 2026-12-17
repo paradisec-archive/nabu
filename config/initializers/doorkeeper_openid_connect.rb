@@ -66,7 +66,7 @@ Doorkeeper::OpenidConnect.configure do
     end
 
     claim :family_name, response: [:id_token, :user_info] do |resource_owner|
-      resource_owner.first_name
+      resource_owner.last_name
     end
 
     claim :name, response: [:id_token, :user_info] do |resource_owner|
