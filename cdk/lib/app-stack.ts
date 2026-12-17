@@ -411,6 +411,8 @@ export class AppStack extends cdk.Stack {
         BUCKET_NAME: catalogBucket.bucketName,
         ONI_API_ENDPOINT: env === 'prod' ? 'https://admin-catalog.paradisec.org.au/api/v1/oni' : 'https://admin-catalog.nabu-stage.paradisec.org.au/api/v1/oni',
         ONI_OIDC_ENDPOINT: env === 'prod' ? 'https://admin-catalog.paradisec.org.au' : 'https://admin-catalog.nabu-stage.paradisec.org.au',
+        ONI_DOWNLOADER_URL:
+          env === 'prod' ? 'https://admin-catalog.paradisec.org.au/downloader/' : 'https://admin-catalog.nabu-stage.paradisec.org.au/downloader/',
         ONI_OIDC_CLIENT_ID: '8XJwJIeei7hyeikp5tT-qvhYmFbrGdqGJ0zzS4GqwIQ',
         ONI_SENTRY_DSN: 'https://1e56e25f600c34067585f8607389413c@o4504801902985216.ingest.us.sentry.io/4510144987332608',
         ONI_SENTRY_ENVIRONMENT: env,

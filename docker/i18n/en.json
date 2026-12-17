@@ -9,7 +9,11 @@
     "title": "Item",
     "objects": "Items",
     "viewObject": "View Item",
-    "otherObjectsInCollection": "Other Items in this Collection"
+    "otherObjectsInCollection": "Other Items in this Collection",
+    "otherObjectsFailed": "The other items could not be loaded."
+  },
+  "downloader": {
+    "objectLink": "Download files from this item"
   },
   "entity": {
     "objects": "Items:"
