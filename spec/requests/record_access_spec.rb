@@ -149,4 +149,18 @@ describe 'Record access', :no_catalog_upload, type: :request do
       expect(titles).not_to include('Hidden item')
     end
   end
+
+  describe 'editing a collection' do
+    let(:collection) { create(:collection, identifier: 'KEEP1') }
+
+    it 'keeps its identifier for a non-admin editor' do
+      editor = create(:user)
+      Permission.create!(grantable: collection, user: editor, level: :edit)
+      sign_in editor
+
+      patch collection_path(collection), params: { collection: { identifier: 'MOVED1', title: 'New title' } }
+
+      expect(collection.reload).to have_attributes(identifier: 'KEEP1', title: 'New title')
+    end
+  end
 end

@@ -409,7 +409,7 @@ class CollectionsController < ApplicationController
 
   def collection_params
     permitted = [
-      :identifier, :title, :description, :region,
+      :title, :description, :region,
       :north_limit, :south_limit, :west_limit, :east_limit,
       :collector_id, :operator_id, :university_id, :field_of_research_id,
       :access_condition_id,
@@ -430,8 +430,8 @@ class CollectionsController < ApplicationController
           :_destroy
         ] }
     ]
-    # Only admins may assign or remove grants (edit + read-only access), or change the privacy flag.
-    permitted += [:private, :bulk_edit_append_admin_ids, { admin_ids: [], user_ids: [] }] if current_user.admin?
+    # Only admins may assign or remove grants (edit + read-only access), change the privacy flag, or rename a collection.
+    permitted += [:identifier, :private, :bulk_edit_append_admin_ids, { admin_ids: [], user_ids: [] }] if current_user.admin?
 
     params.require(:collection).permit(*permitted)
   end
