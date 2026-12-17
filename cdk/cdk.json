@@ -1,5 +1,5 @@
 {
-  "app": "pnpm exec tsc && pnpm exec tsx bin/app.ts",
+  "app": "pnpm exec tsc && node bin/app.ts",
   "watch": {
     "include": ["**"],
     "exclude": ["README.md", "cdk*.json", "**/*.d.ts", "**/*.js", "tsconfig.json", "package*.json", "node_modules"]

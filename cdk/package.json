@@ -1,6 +1,7 @@
 {
   "name": "cdk",
   "version": "0.1.0",
+  "type": "module",
   "scripts": {
     "build": "tsc",
     "watch": "tsc -w",
@@ -10,7 +11,6 @@
     "@types/node": "^26.6.12",
     "aws-cdk": "^2.1151.0",
     "cdk-agc": "^2.0.0",
-    "tsx": "^4.23.16",
     "typescript": "7.0.2"
   },
   "dependencies": {

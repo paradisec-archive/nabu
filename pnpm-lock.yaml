@@ -251,9 +251,6 @@ importers:
       cdk-agc:
         specifier: ^2.0.0
         version: 2.0.0
-      tsx:
-        specifier: ^4.23.16
-        version: 4.23.16
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -1573,11 +1570,6 @@ packages:
     engines: {node: ^20.12.0 || >=22}
     hasBin: true
 
-  fsevents@2.3.3:
-    resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
-    engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
-    os: [darwin]
-
   function-bind@1.1.2:
     resolution: {integrity: sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA==}
 
@@ -1887,11 +1879,6 @@ packages:
 
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
-
-  tsx@4.23.16:
-    resolution: {integrity: sha512-AdAQF29QXfohymtFo7DAJVTfkiWrfPNVxlfs0vrS9Sly/FZfPBJRG308k51LNHY6lxPCdjIlxKwCGVY2kyqmKA==}
-    engines: {node: '>=18.0.0'}
-    hasBin: true
 
   typescript@7.0.2:
     resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
@@ -3031,9 +3018,6 @@ snapshots:
     transitivePeerDependencies:
       - '@clack/prompts'
 
-  fsevents@2.3.3:
-    optional: true
-
   function-bind@1.1.2: {}
 
   fuse.js@7.5.0: {}
@@ -3355,12 +3339,6 @@ snapshots:
   tinyexec@1.5.1: {}
 
   tslib@2.9.1: {}
-
-  tsx@4.23.16:
-    dependencies:
-      esbuild: 0.28.2
-    optionalDependencies:
-      fsevents: 2.3.3
 
   typescript@7.0.2:
     optionalDependencies:

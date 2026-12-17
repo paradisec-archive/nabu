@@ -2,8 +2,8 @@ import * as cdk from 'aws-cdk-lib';
 import * as backup from 'aws-cdk-lib/aws-backup';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import type { Construct } from 'constructs';
-import { acknowledgeNag } from './nag';
-import type { Environment } from './types';
+import { acknowledgeNag } from './nag.ts';
+import type { Environment } from './types.ts';
 
 export class DrStack extends cdk.Stack {
   public drBucket: s3.IBucket;

@@ -21,6 +21,8 @@
     "skipLibCheck": true,
     "typeRoots": ["./node_modules/@types"],
     "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
     "isolatedModules": true,
     "types": ["node"]
   },
