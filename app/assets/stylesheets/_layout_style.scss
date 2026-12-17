@@ -373,14 +373,10 @@ body.bp {
 
   .comment_body {
     font-family: "Lucida Console", monospace;
-
-    button {
-      float: right;
-    }
   }
 
   input[type="submit"],
-  button:not(.choices__button):not(.link-button),
+  button:not(:where(.choices__button, .link-button)),
   .button {
     width: auto;
     height: 32px;
@@ -399,6 +395,7 @@ body.bp {
 
   .comment_body {
     input[type="submit"],
+    button,
     .button {
       float: right;
     }
@@ -411,7 +408,7 @@ body.bp {
   }
 
   input[type="submit"],
-  button:not(.choices__button):not(.link-button),
+  button:not(:where(.choices__button, .link-button)),
   .button {
     &:hover,
     &:focus {
@@ -432,6 +429,11 @@ body.bp {
   .button-red {
     color: white;
     background-color: #dc2626;
+
+    &:hover,
+    &:focus {
+      background-color: #b91c1c;
+    }
   }
 
   .left {

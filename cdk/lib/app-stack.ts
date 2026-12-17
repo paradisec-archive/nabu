@@ -26,7 +26,6 @@ import * as sqs from 'aws-cdk-lib/aws-sqs';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 
-import { acknowledgeNag } from './nag.ts';
 import type { AppProps } from './types.ts';
 
 const SENTRY_DSN = 'https://aa8f28b06df84f358949b927e85a924e@o4504801902985216.ingest.sentry.io/4504801910980608';
@@ -51,6 +50,9 @@ const baseImageHash = (...images: string[]) =>
       }
     })
     .join(',');
+
+// Not named Dockerfile, because CDK would then add the root Dockerfile to the asset hash too
+const MEDIAFLUX_DOCKERFILE = 'cdk/docker/mediaflux/mediaflux.Dockerfile';
 
 // The ceiling here is the VPC, not the Fargate vCPU quota: the application subnets are /28s, so
 // there are only a few dozen task addresses in the whole account.
@@ -132,8 +134,7 @@ export class AppStack extends cdk.Stack {
       enablePerformanceInsights: true,
       deletionProtection: true,
     });
-    acknowledgeNag(
-      db,
+    cdk.Validations.of(db).acknowledge(
       { id: 'AwsSolutions-RDS3', reason: 'Single AZ app, HA not needed' },
       { id: 'AwsSolutions-RDS11', reason: 'Standard port is fine' },
       { id: 'AwsSolutions-SMG4', reason: "Rails doesn't support rotation" },
@@ -180,8 +181,7 @@ export class AppStack extends cdk.Stack {
         slowIndexLogEnabled: true,
       },
     });
-    acknowledgeNag(
-      searchDomain,
+    cdk.Validations.of(searchDomain).acknowledge(
       {
         id: 'AwsSolutions-OS3',
         reason: 'We are indise a VPC, not on the Internet',
@@ -209,7 +209,7 @@ export class AppStack extends cdk.Stack {
       name: 'nabu',
       useForServiceConnect: true,
     });
-    acknowledgeNag(cluster, {
+    cdk.Validations.of(cluster).acknowledge({
       id: 'AwsSolutions-ECS4',
       reason: 'https://github.com/cdklabs/cdk-nag/pull/1927',
     });
@@ -233,8 +233,7 @@ export class AppStack extends cdk.Stack {
 
       // keyName: 'nabu',
     });
-    acknowledgeNag(
-      autoScalingGroup,
+    cdk.Validations.of(autoScalingGroup).acknowledge(
       {
         id: 'AwsSolutions-EC26',
         reason: 'EBS coume already encrypted due to AMI defaults',
@@ -284,10 +283,10 @@ export class AppStack extends cdk.Stack {
         SESSION_SECRET: cdk.SecretValue.unsafePlainText('secret'),
       },
     });
-    acknowledgeNag(downloaderSecrets, { id: 'AwsSolutions-SMG4', reason: 'No auto rotation needed' });
+    cdk.Validations.of(downloaderSecrets).acknowledge({ id: 'AwsSolutions-SMG4', reason: 'No auto rotation needed' });
 
     const downloaderTaskDefinition = new ecs.Ec2TaskDefinition(this, 'DownloaderTaskDefinition');
-    acknowledgeNag(downloaderTaskDefinition, { id: 'AwsSolutions-ECS2', reason: 'We are fine with env variables' });
+    cdk.Validations.of(downloaderTaskDefinition).acknowledge({ id: 'AwsSolutions-ECS2', reason: 'We are fine with env variables' });
     downloaderTaskDefinition.addContainer('DownloaderContainer', {
       containerName: 'downloader',
       memoryLimitMiB: 2048,
@@ -352,7 +351,7 @@ export class AppStack extends cdk.Stack {
     const sentryTaskDefinition = new ecs.Ec2TaskDefinition(this, 'SentryTaskDefinition', {
       networkMode: ecs.NetworkMode.AWS_VPC,
     });
-    acknowledgeNag(sentryTaskDefinition, { id: 'AwsSolutions-ECS2', reason: 'We are fine with env variables' });
+    cdk.Validations.of(sentryTaskDefinition).acknowledge({ id: 'AwsSolutions-ECS2', reason: 'We are fine with env variables' });
 
     // Sentry container - not exposed externally
     sentryTaskDefinition.addContainer('SentryContainer', {
@@ -399,7 +398,7 @@ export class AppStack extends cdk.Stack {
     // ////////////////////////
 
     const oniTaskDefinition = new ecs.Ec2TaskDefinition(this, 'OniTaskDefinition');
-    acknowledgeNag(oniTaskDefinition, { id: 'AwsSolutions-ECS2', reason: 'We are fine with env variables' });
+    cdk.Validations.of(oniTaskDefinition).acknowledge({ id: 'AwsSolutions-ECS2', reason: 'We are fine with env variables' });
     oniTaskDefinition.addContainer('OniContainer', {
       containerName: 'oni',
       memoryLimitMiB: 128,
@@ -452,7 +451,7 @@ export class AppStack extends cdk.Stack {
         datacite_pass: cdk.SecretValue.unsafePlainText('secret'),
       },
     });
-    acknowledgeNag(appSecrets, { id: 'AwsSolutions-SMG4', reason: 'No auto rotation needed' });
+    cdk.Validations.of(appSecrets).acknowledge({ id: 'AwsSolutions-SMG4', reason: 'No auto rotation needed' });
 
     // ////////////////////////
     // App
@@ -496,7 +495,7 @@ export class AppStack extends cdk.Stack {
     };
 
     const appTaskDefinition = new ecs.Ec2TaskDefinition(this, 'AppTaskDefinition');
-    acknowledgeNag(appTaskDefinition, { id: 'AwsSolutions-ECS2', reason: 'We are fine with env variables' });
+    cdk.Validations.of(appTaskDefinition).acknowledge({ id: 'AwsSolutions-ECS2', reason: 'We are fine with env variables' });
     appTaskDefinition.addContainer('AppContainer', {
       containerName: 'app',
       ...commonAppImageOptions,
@@ -594,7 +593,7 @@ export class AppStack extends cdk.Stack {
     // ////////////////////////
 
     const jobsTaskDefinition = new ecs.Ec2TaskDefinition(this, 'JobsTaskDefinition');
-    acknowledgeNag(jobsTaskDefinition, { id: 'AwsSolutions-ECS2', reason: 'We are fine with env variables' });
+    cdk.Validations.of(jobsTaskDefinition).acknowledge({ id: 'AwsSolutions-ECS2', reason: 'We are fine with env variables' });
     jobsTaskDefinition.addContainer('JobsContainer', {
       containerName: 'jobs',
       ...commonAppImageOptions,
@@ -732,7 +731,10 @@ export class AppStack extends cdk.Stack {
 
     if (env === 'prod') {
       const image = new ecrAssets.DockerImageAsset(this, 'CopyToMediafluxImage', {
-        directory: 'docker/mediaflux',
+        directory: '..',
+        file: MEDIAFLUX_DOCKERFILE,
+        // CDK reads only the root .dockerignore, which excludes /cdk
+        exclude: readFileSync(`../${MEDIAFLUX_DOCKERFILE}.dockerignore`, 'utf8').split('\n').filter(Boolean),
         extraHash: baseImageHash('node:lts-slim'),
       });
 
@@ -742,7 +744,7 @@ export class AppStack extends cdk.Stack {
           password: cdk.SecretValue.unsafePlainText('secret'),
         },
       });
-      acknowledgeNag(mediafluxSecrets, { id: 'AwsSolutions-SMG4', reason: 'No auto rotation needed' });
+      cdk.Validations.of(mediafluxSecrets).acknowledge({ id: 'AwsSolutions-SMG4', reason: 'No auto rotation needed' });
 
       // appSubnets points at the public subnets, which are shared with the ingress ALB and NLB. All
       // three are /28s and they run out of addresses first, so tasks die in PROVISIONING with
@@ -781,7 +783,7 @@ export class AppStack extends cdk.Stack {
         assumedBy: new iam.ServicePrincipal('ecs-tasks.amazonaws.com'),
       });
       catalogBucket.grantRead(jobRole);
-      acknowledgeNag(jobRole, { id: 'AwsSolutions-IAM5', reason: 'Star on S3 get is fine' });
+      cdk.Validations.of(jobRole).acknowledge({ id: 'AwsSolutions-IAM5', reason: 'Star on S3 get is fine' });
       // The denyAnonymousAccess feature flag makes CDK attach a file system policy granting only
       // ClientWrite and ClientRootAccess. A policy without ClientMount denies the mount outright, so
       // the job has to be granted it explicitly and then mount as itself (useJobRole below).
@@ -851,7 +853,7 @@ export class AppStack extends cdk.Stack {
         displayName: 'Nabu Mediaflux backup alarms',
         enforceSSL: true,
       });
-      acknowledgeNag(alarmTopic, { id: 'AwsSolutions-SNS2', reason: 'Alarm metadata only, no catalog content' });
+      cdk.Validations.of(alarmTopic).acknowledge({ id: 'AwsSolutions-SNS2', reason: 'Alarm metadata only, no catalog content' });
 
       // Catches the case the job can never report on itself: EventBridge failing to submit the job
       // at all. Everything past submission reports to Sentry from inside the container.
@@ -859,7 +861,7 @@ export class AppStack extends cdk.Stack {
         retentionPeriod: cdk.Duration.days(14),
         enforceSSL: true,
       });
-      acknowledgeNag(eventDlq, { id: 'AwsSolutions-SQS3', reason: 'This is itself a dead letter queue' });
+      cdk.Validations.of(eventDlq).acknowledge({ id: 'AwsSolutions-SQS3', reason: 'This is itself a dead letter queue' });
 
       new cloudwatch.Alarm(this, 'MediafluxEventDlqAlarm', {
         alarmDescription: 'An object created in the catalog bucket never made it onto the Mediaflux job queue',
@@ -928,7 +930,7 @@ export class AppStack extends cdk.Stack {
         retentionPeriod: cdk.Duration.days(14),
         enforceSSL: true,
       });
-      acknowledgeNag(jobFailureQueue, { id: 'AwsSolutions-SQS3', reason: 'Holds failures for triage, it is not a work queue' });
+      cdk.Validations.of(jobFailureQueue).acknowledge({ id: 'AwsSolutions-SQS3', reason: 'Holds failures for triage, it is not a work queue' });
 
       new events.Rule(this, 'MediafluxJobFailureRule', {
         description: 'Record Mediaflux backup jobs that fail after exhausting their retries',
@@ -961,7 +963,7 @@ export class AppStack extends cdk.Stack {
         vpc,
         containerInsightsV2: ecs.ContainerInsights.ENHANCED,
       });
-      acknowledgeNag(cluster, {
+      cdk.Validations.of(cluster).acknowledge({
         id: 'AwsSolutions-ECS4',
         reason: 'https://github.com/cdklabs/cdk-nag/pull/1927',
       });
@@ -987,7 +989,7 @@ export class AppStack extends cdk.Stack {
       });
 
       metaBucket.grantWrite(inventoryTaskDefinition.taskRole, 'mediaflux-inventory/*');
-      acknowledgeNag(inventoryTaskDefinition, { id: 'AwsSolutions-ECS2', reason: 'We are fine with env variables' });
+      cdk.Validations.of(inventoryTaskDefinition).acknowledge({ id: 'AwsSolutions-ECS2', reason: 'We are fine with env variables' });
 
       const inventoryTask = new targets.EcsTask({
         cluster,

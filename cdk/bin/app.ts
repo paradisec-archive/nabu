@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib';
+import { AwsSolutionsChecks } from 'cdk-nag';
 import { AppStack } from '../lib/app-stack.ts';
 import { DrStack } from '../lib/dr-stack.ts';
 import { MainStack } from '../lib/main-stack.ts';
-import { acknowledgeNag, NabuSolutionsChecks } from '../lib/nag.ts';
 import type { AppProps, Environment } from '../lib/types.ts';
 
 const globals = {
@@ -87,8 +87,7 @@ environments.forEach((environment) => {
     env: { account: environment.account, region: environment.region },
     crossRegionReferences: true,
   });
-  acknowledgeNag(
-    stack,
+  cdk.Validations.of(stack).acknowledge(
     { id: 'AwsSolutions-IAM4', reason: 'Managed Policies are fine for us, we can live with the resource wildcard' },
     { id: 'AwsSolutions-IAM5', reason: 'Too many false positives' },
     { id: 'AwsSolutions-EC26', reason: 'Too many false positives' },
@@ -96,4 +95,4 @@ environments.forEach((environment) => {
   );
 });
 
-cdk.Validations.of(app).addPlugins(new NabuSolutionsChecks(app, { verbose: true }));
+cdk.Validations.of(app).addPlugins(new AwsSolutionsChecks(app, { verbose: true }));

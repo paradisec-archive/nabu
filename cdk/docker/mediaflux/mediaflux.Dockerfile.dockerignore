@@ -1,0 +1,8 @@
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!cdk/docker/mediaflux/package.json
+!cdk/docker/mediaflux/archive.ts
+!cdk/docker/mediaflux/inventory.ts
+!cdk/docker/mediaflux/mediaflux.Dockerfile*
