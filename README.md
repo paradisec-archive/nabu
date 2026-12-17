@@ -210,19 +210,3 @@ aws secretsmanager list-secrets
 
 aws secretsmanager put-secret-value --secret-id ARN --secret-string "{\"site_key\":\"***\", \"secret_key\":\"***\"}"
 ```
-
-## Upgrades
-
-We should regularly make sure we are running the latest versions of third-party packages
-
-```bash
-# Ruby gems
-nabu_run bundle outdated
-nabu_run bundle update
-
-# node modules
-nabu_run pnpm up -i
-
-# New rails version
-rails new nabu --database=mysql --javascript=esbuild --css=sass --skip-action-cable --skip-kamal
-```
