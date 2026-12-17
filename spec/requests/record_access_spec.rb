@@ -92,4 +92,22 @@ describe 'Record access', :no_catalog_upload, type: :request do
       expect(response.body).not_to include('Staff only note')
     end
   end
+
+  describe 'editing an item' do
+    let(:editor) { create(:user) }
+    let(:collection) { create(:collection) }
+    let(:item) { create(:item, collection:, identifier: '001') }
+    let(:elsewhere) { create(:collection) }
+
+    before do
+      Permission.create!(grantable: item, user: editor, level: :edit)
+      sign_in editor
+    end
+
+    it 'keeps its collection and identifier' do
+      patch collection_item_path(collection, item), params: { item: { collection_id: elsewhere.id, identifier: '999', title: 'New title' } }
+
+      expect(item.reload).to have_attributes(collection_id: collection.id, identifier: '001', title: 'New title')
+    end
+  end
 end
