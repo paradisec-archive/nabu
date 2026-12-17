@@ -10,9 +10,7 @@
         // loaded via @config in active_admin.css
         "tailwind-active_admin.config.mjs"
       ],
-      "project": ["app/javascript/**/*.{js,ts}", "*.{js,mjs,ts}"],
-      // pulled in by `@import "tailwindcss"` in active_admin.css
-      "ignoreDependencies": ["tailwindcss"]
+      "project": ["app/javascript/**/*.{js,ts}", "*.{js,mjs,ts}"]
     },
     "cdk": {
       "project": ["{bin,lib}/**/*.ts"],

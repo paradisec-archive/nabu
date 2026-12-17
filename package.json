@@ -14,7 +14,7 @@
     "build": "esbuild app/javascript/*.* --bundle --sourcemap --format=esm --outdir=app/assets/builds --public-path=/assets",
     "build:css": "pnpm build:css_app && pnpm build:css_active_admin",
     "build:css_app": "sass ./app/assets/stylesheets/application.sass.scss:./app/assets/builds/application.css --no-source-map --load-path=node_modules",
-    "build:css_active_admin": "pnpm dlx @tailwindcss/cli -i ./app/assets/stylesheets/active_admin.css -o ./app/assets/builds/active_admin.css --minify",
+    "build:css_active_admin": "tailwindcss -i ./app/assets/stylesheets/active_admin.css -o ./app/assets/builds/active_admin.css --minify",
     "lint:biome": "biome check .",
     "lint:knip": "knip"
   },
@@ -22,6 +22,7 @@
     "@biomejs/biome": "^2.6.11",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "@tailwindcss/cli": "^4.3.5",
     "esbuild": "^0.28.2",
     "knip": "^6.56.0",
     "lefthook": "^2.3.3"
