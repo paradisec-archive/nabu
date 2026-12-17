@@ -1,9 +1,11 @@
 import * as Sentry from '@sentry/browser';
 
-const loadSentry = ['production', 'staging'].includes(document.querySelector('body').dataset.railsEnv);
+const environment = document.querySelector('body').dataset.railsEnv;
+const loadSentry = ['production', 'staging'].includes(environment);
 if (loadSentry) {
   Sentry.init({
     dsn: 'https://511d833c4a954b6b9f54992abe16607c@o4504801902985216.ingest.sentry.io/4504802133213184',
+    environment,
 
     integrations: [Sentry.browserTracingIntegration(), Sentry.replayIntegration()],
 

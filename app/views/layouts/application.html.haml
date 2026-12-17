@@ -17,6 +17,9 @@
     %meta{ :name => 'mobile-web-app-capable', :content => 'yes' }
     = csrf_meta_tags
     = csp_meta_tag
+    -# @sentry/browser reads its release from this tag
+    - if Sentry.configuration.release.present?
+      %meta{ :name => 'sentry-release', :content => Sentry.configuration.release }
 
     = yield :head
 
