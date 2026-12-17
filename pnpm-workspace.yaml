@@ -4,12 +4,18 @@ update:
 autoDedupe: true
 saveTypes: true
 
+lockfile:
+  includeResolutionSettings: true
+
 packages:
   - cdk
   - cdk/docker/mediaflux
 
 allowBuilds:
+  # Builds the native file watcher from source when no prebuilt binary fits; sass --watch uses it.
   "@parcel/watcher": true
+  # Downloads its platform binary if missing; bundles our JavaScript, and tsx runs the CDK app with it.
   esbuild: true
+  # Installs the git hooks.
   lefthook: true
   unrs-resolver: true
