@@ -13,6 +13,7 @@ AllCops:
   TargetRailsVersion: 8.0
   TargetRubyVersion: 3.2
   Exclude:
+    - .claude/**/*
     - cdk/**/*
 
 Style/StringLiterals:
