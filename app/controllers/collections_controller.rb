@@ -5,7 +5,7 @@ class CollectionsController < ApplicationController
   # The GeoJSON feeds are consumed by third-party map viewers (e.g. TLCMap) via a cross-site
   # fetch that cannot carry our SameSite session cookie, so they must not require authentication.
   # They expose only public data (see index/show), and collection-level privacy is still enforced
-  # by load_and_authorize_resource. Re-add auth for everything except those GeoJSON feeds; every
+  # by load_and_authorize_resource. Re-add auth and the Nabu access gate for everything except those GeoJSON feeds; every
   # other action - including HTML index/show and search - stays login-gated. (Conditional
   # skip_before_action is unreliable here, so we skip wholesale and re-add with the condition.)
   skip_before_action :authenticate_user!

@@ -204,9 +204,8 @@ class Item < ApplicationRecord
 
   scope :public_items, -> { joins(:collection).where(private: false, collection: { private: false }) }
   scope :with_grant_for, lambda { |user|
-    grants = user.permissions
-    where(id: grants.where(grantable_type: 'Item').select(:grantable_id))
-      .or(where(collection_id: grants.where(grantable_type: 'Collection').select(:grantable_id)))
+    where(id: user.permissions.on(Item).select(:grantable_id))
+      .or(where(collection_id: user.permissions.on(Collection).select(:grantable_id)))
   }
 
   def default_map_boundaries?

@@ -44,6 +44,8 @@ class Permission < ApplicationRecord
   validates :level, presence: true
   validates :user_id, uniqueness: { scope: %i[grantable_type grantable_id level] }
 
+  scope :on, ->(model) { where(grantable_type: model.name) }
+
   after_commit :reindex_search_documents
 
   private
