@@ -81,7 +81,7 @@ class ApiController < ApplicationController
       nil
     elsif doorkeeper_token.resource_owner_id
       # Regular user authentication
-      User.find_by(id: doorkeeper_token[:resource_owner_id])
+      User.find_by(id: doorkeeper_token[:resource_owner_id])&.then { |user| user if user.active_for_authentication? }
     else
       ApplicationUser.new(doorkeeper_token.application, doorkeeper_token.scopes.to_a)
     end

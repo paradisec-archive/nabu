@@ -116,7 +116,7 @@
               %td= comment.body
 
   %fieldset
-    %legend Comments on my items (#{@num_comments_left})
+    %legend Comments on items I have access to (#{@num_comments_left})
     %table.table
       %thead
         %tr
@@ -128,7 +128,7 @@
           %tr
             %td
             %td
-            %td no comments left by users on your items
+            %td no comments left by users on items you have access to
         - else
           - @comments_left.each do |comment|
             %tr

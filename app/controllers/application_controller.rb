@@ -116,8 +116,9 @@ class ApplicationController < ActionController::Base
   end
 
   def oni_location
-    collection_identifier = params[:collection_id] || (controller_name == 'collections' && params[:id])
-    item_identifier = controller_name == 'items' ? params[:id] : params[:item_id]
+    path = request.path_parameters
+    collection_identifier = path[:collection_id] || (controller_name == 'collections' && path[:id])
+    item_identifier = controller_name == 'items' ? path[:id] : path[:item_id]
 
     return helpers.oni_item_url(collection_identifier, item_identifier) if collection_identifier.present? && item_identifier.present?
     return helpers.oni_collection_url(collection_identifier) if collection_identifier.present?

@@ -53,4 +53,12 @@ describe DownloadsReportService do
       expect(valid_dates.send_report).to eq(1)
     end
   end
+
+  context 'when an admin collected the item' do
+    let!(:user) { create(:admin_user) }
+
+    it 'reports its downloads' do
+      expect(valid_dates.send_report).to eq(1)
+    end
+  end
 end

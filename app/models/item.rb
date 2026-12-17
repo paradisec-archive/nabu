@@ -207,6 +207,7 @@ class Item < ApplicationRecord
     where(id: user.permissions.on(Item).select(:grantable_id))
       .or(where(collection_id: user.permissions.on(Collection).select(:grantable_id)))
   }
+  scope :reported_to, ->(user) { user.admin? ? where(collector_id: user.id) : with_grant_for(user) }
 
   def default_map_boundaries?
     return false unless north_limit && south_limit && east_limit && west_limit

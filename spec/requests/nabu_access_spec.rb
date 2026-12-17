@@ -65,6 +65,11 @@ describe 'Nabu access', type: :request do
         expect(response).to redirect_to(oni_item_page)
       end
 
+      it 'sends the duplicate item form to the collection on Oni' do
+        get new_collection_item_path(collection, id: item.id)
+        expect(response.location).to include('/collection?id=')
+      end
+
       it 'refuses JSON requests' do
         get users_path, params: { q: 'a' }, as: :json
         expect(response).to have_http_status(:forbidden)
@@ -141,6 +146,15 @@ describe 'Nabu access', type: :request do
 
       get root_path
       expect(response).to redirect_to(new_user_session_path)
+    end
+
+    it 'ignores an existing access token held by a contact' do
+      contact = create(:user, :contact_only, email: 'contact@example.com', password: 'password', password_confirmation: 'password')
+      token = create(:user_public_token, resource_owner_id: contact.id)
+
+      post '/graphql', params: { query: '{ __typename }' }, headers: { 'Authorization' => "Bearer #{token.token}" }
+
+      expect(response.parsed_body.dig('errors', 0, 'message')).to eq('Must be logged in to query Nabu')
     end
 
     it 'sends an Oni-only user who has not accepted the terms to the terms page first' do

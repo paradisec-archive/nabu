@@ -33,7 +33,7 @@ class DownloadsReportService
 
     Download
       .joins(:user, essence: { item: :collection })
-      .where(essences: { item_id: Item.with_grant_for(@user).select(:id) })
+      .where(essences: { item_id: Item.reported_to(@user).select(:id) })
       .where('downloads.created_at BETWEEN ? AND ?', active_date_from.to_fs(:db), active_date_to.to_fs(:db))
       .select('downloads.created_at, users.country, collections.title AS collection_title, essences.filename, items.title AS item_title')
       .to_sql

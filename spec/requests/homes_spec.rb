@@ -29,4 +29,14 @@ describe 'home page', type: :request do
     expect(response.body).to include('Granted collection', 'Granted item')
     expect(response.body).not_to include('Collected collection', 'Collected item')
   end
+
+  it 'shows an admin the records they are named on' do
+    admin = create(:admin_user)
+    create(:collection, title: 'Admin collected', collector: admin)
+
+    sign_in admin
+    get root_path
+
+    expect(response.body).to include('Admin collected')
+  end
 end
