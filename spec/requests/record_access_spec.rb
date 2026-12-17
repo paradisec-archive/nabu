@@ -35,4 +35,45 @@ describe 'Record access', :no_catalog_upload, type: :request do
       expect(response.body).not_to include('Hidden item')
     end
   end
+
+  describe 'undoing a change' do
+    let(:editor) { create(:user, :with_grant) }
+    let(:collection) { create(:collection) }
+    let(:item) { create(:item, collection:, private: false) }
+    let!(:grant) { Permission.create!(grantable: item, user: editor, level: :edit) }
+
+    def edit_as(user, **attributes)
+      PaperTrail.request(whodunnit: user.id.to_s) { item.update!(**attributes) }
+      item.versions.last
+    end
+
+    before { sign_in editor }
+
+    it 'is refused once the editor has lost their grant' do
+      version = edit_as(editor, title: 'Edited title')
+      grant.destroy!
+
+      post revert_version_path(version)
+
+      expect(item.reload.title).to eq('Edited title')
+    end
+
+    it 'never brings back a deleted item' do
+      version = edit_as(editor, title: 'Edited title')
+      item.destroy!
+
+      post revert_version_path(version)
+
+      expect(Item.exists?(item.id)).to be(false)
+    end
+
+    it 'never changes what only admins may set' do
+      version = edit_as(editor, title: 'Edited title')
+      item.update!(private: true)
+
+      post revert_version_path(version)
+
+      expect(item.reload).to have_attributes(title: 'Title of item', private: true)
+    end
+  end
 end
