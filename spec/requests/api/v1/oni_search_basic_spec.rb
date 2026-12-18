@@ -61,6 +61,63 @@ describe 'Oni basic search', :no_catalog_upload, :search, type: :request do
     end
   end
 
+  describe 'highlights' do
+    it 'shows each matching text once' do
+      sori = create(:language, name: 'Sori-Harengan', code: 'sbh')
+      collection = create(:collection, title: 'Manus recordings', description: 'Songs', languages: [sori])
+      create(:item, :reindex, collection:, title: 'Garamut of Sori', description: 'A Sori story', region: 'Sori Island',
+                              content_languages: [sori], subject_languages: [sori])
+
+      post search_path, params: { query: 'sori' }
+
+      shown = response.parsed_body['entities'].find { |e| e['name'] == 'Garamut of Sori' }.dig('searchExtra', 'highlight').values.flatten
+      expect(shown).to contain_exactly(
+        'Garamut of <mark class="font-bold">Sori</mark>',
+        'A <mark class="font-bold">Sori</mark> story',
+        '<mark class="font-bold">Sori</mark> Island',
+        '<mark class="font-bold">Sori</mark>-Harengan (sbh) · ISO 639-3'
+      )
+    end
+  end
+
+  describe 'what a typed word matches' do
+    it 'finds a collection by its title, but not the items and files in it' do
+      collection = create(:collection, :reindex, title: 'Kava songs')
+      item = create(:item, :reindex, collection:, title: 'Recording one')
+      create(:essence, :reindex, item:, filename: 'take.wav', mimetype: 'audio/x-wav', size: 16)
+
+      post search_path, params: { query: 'kava' }
+
+      expect(names).to contain_exactly('Kava songs')
+    end
+
+    it 'does not find records by record type, file type, access condition, country code or operator' do
+      operator = create(:user, first_name: 'Zebedee', last_name: 'Quollson')
+      item = create(:item, title: 'Recording one', description: 'Songs at dusk', operator:, access_condition: create(:access_condition, name: 'Open'),
+                           countries: [create(:country, code: 'PG', name: 'Papua New Guinea')])
+      create(:essence, :reindex, item:, filename: 'scan.dat', mimetype: 'application/pdf', size: 16)
+      item.reload.reindex(refresh: true)
+
+      %w[item essence pdf open PG quollson].each do |word|
+        post search_path, params: { query: word }
+        expect(names).to be_empty, "#{word} found #{names.inspect}"
+      end
+
+      post search_path, params: { query: 'papua' }
+      expect(names).to include('Recording one')
+    end
+
+    it "does not find a collection by its media, tape location or metadata source" do
+      create(:collection, :reindex, title: 'Paperwork', media: 'Reels wombatmedia', tape_location: 'Shelf wombatshelf',
+                                    metadata_source: 'Card wombatcard')
+
+      %w[wombatmedia wombatshelf wombatcard].each do |word|
+        post search_path, params: { query: word }
+        expect(names).to be_empty, "#{word} found #{names.inspect}"
+      end
+    end
+  end
+
   describe 'identifier matches' do
     let!(:collection) { create(:collection, identifier: 'BB1', title: 'Bilinarra recordings') }
 

@@ -6,11 +6,10 @@ module Nabu
       data_categories data_types description dialect discourse_type_name
       extracted_text
       field_of_research filename full_identifier
-      identifier
       language language_labels
-      media metadata_source original_media orthographic_notes
+      original_media orthographic_notes
       region
-      tape_location title university_name
+      title university_name
     ].freeze
 
     # Exact match only: these feed filters, sorts and facets, never free text. Shared by every index, as a
