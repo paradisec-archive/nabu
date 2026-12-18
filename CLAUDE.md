@@ -46,16 +46,11 @@ nabu_run bundle exec rubocop
 - To check what's running, read the image from the `app` service's task definition, log in with `aws ecr get-login-password`, then
   `docker buildx imagetools inspect <image>` and look for `RUBY_VERSION`.
 
-## Agent skills
+## How we work
 
-### Issue tracker
-
-Issues and PRDs live in `paradisec-archive/nabu` GitHub Issues (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Five canonical triage roles mapped to default label names. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+- Sign-off: Full review. Nabu guards access to restricted recordings and is the archive's catalogue of record, so a bug could leak
+  or lose data.
+- Breaking changes: not allowed in the OAI-PMH feeds, the GraphQL schema or API v1, which OLAC and others depend on. Fine
+  elsewhere: John deploys the only copy.
+- Issues: GitHub.
+- A `maybe-later` issue has a comment saying what it's waiting for.
