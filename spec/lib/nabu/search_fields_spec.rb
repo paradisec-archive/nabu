@@ -32,6 +32,16 @@ describe Nabu::SearchFields do
     end
   end
 
+  it 'filters Nabu advanced search only on fields that are indexed' do
+    item = create(:item)
+
+    [item.collection, item].each do |record|
+      missing = record.class.search_filter_fields.map(&:to_s) - record.search_data.keys.map(&:to_s)
+
+      expect(missing).to be_empty, "#{record.class} filters on fields it doesn't index: #{missing.join(', ')}"
+    end
+  end
+
   it 'keeps exact-match fields out of free text' do
     expect(described_class::PUBLIC_TEXT & described_class::KEYWORD).to be_empty
   end

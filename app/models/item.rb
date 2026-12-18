@@ -493,6 +493,7 @@ class Item < ApplicationRecord
     blank_fields = %i[
       title description originated_on originated_on_narrative url language dialect region original_media received_on
       digitised_on ingest_notes metadata_imported_on metadata_exported_on tracking access_narrative admin_comment
+      created_at updated_at
     ]
     blank_fields.each do |field|
       data["#{field}_blank"] = public_send(field).blank?
