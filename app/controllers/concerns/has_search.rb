@@ -119,21 +119,26 @@ module HasSearch
     filter = []
     should = user_filter
     filter.push({ bool: { should: } }) if should&.any?
-    filter += model.search_filter_fields.map { |name| where_exact(name, params[name]) if params[name].present? }.compact
+    filter += model.search_filter_fields.filter_map do |name|
+      next if params[name].blank?
+
+      model.search_number_fields.include?(name) ? number_filter(name, params[name]) : where_exact(name, params[name])
+    end
 
     filter.push(where_geo) if params[:north_limit]
 
     filter
   end
 
-  def range
-    range = {}
-    range_names = %i[created_at updated_at]
-    range_names.each { |name| range[name] = build_range_date(params[name]) if params[name].present? }
+  def ranges
+    dates = model.search_date_fields.filter_map do |name|
+      next if params[name].blank?
 
-    range[:essences_count] = { lte: 0 } if params[:no_files]
+      date = parse_date(params[name])
+      date ? { range: { name => { gte: date, lt: date + 1 } } } : { match_none: {} }
+    end
 
-    range
+    params[:no_files] ? dates + [{ range: { essences_count: { lte: 0 } } }] : dates
   end
 
   def body
@@ -148,10 +153,10 @@ module HasSearch
         text << build_should(name, phrase, exact: true)
       end
 
-      # Add fuzzy term queries
-      unless parsed[:fuzzy_terms].empty?
-        fuzzy_query = parsed[:fuzzy_terms].join(' ')
-        text << build_should(name, fuzzy_query, exact: false)
+      # Add word queries
+      unless parsed[:words].empty?
+        word_query = parsed[:words].join(' ')
+        text << build_should(name, word_query, exact: false)
       end
     end
 
@@ -166,7 +171,7 @@ module HasSearch
     }
 
     body[:query][:bool][:filter] = { bool: { must: filter } } if filter.any?
-    body[:query][:bool][:must].push({ range: }) if range.any?
+    body[:query][:bool][:must].concat(ranges)
 
     if params[:exclusions].present?
       body[:query][:bool][:filter] ||= { bool: {} }
@@ -206,7 +211,7 @@ module HasSearch
             {
               bool: {
                 should: [
-                  {  match: { "#{name}.analyzed": { query: value, boost: boost * 10  } } }
+                  { match: { "#{name}.analyzed": { query: value, operator: 'and', boost: boost * 10 } } }
                 ]
               }
             }
@@ -231,7 +236,7 @@ module HasSearch
   end
 
   def parse_search_terms(value)
-    return { exact_phrases: [], fuzzy_terms: [] } if value.blank?
+    return { exact_phrases: [], words: [] } if value.blank?
 
     exact_phrases = []
     remaining_text = value.dup
@@ -242,12 +247,12 @@ module HasSearch
     end
 
     # Remove quoted phrases from remaining text
-    fuzzy_text = remaining_text.gsub(/"[^"]*"/, ' ').strip
+    word_text = remaining_text.gsub(/"[^"]*"/, ' ').strip
 
     # Split remaining text into individual terms
-    fuzzy_terms = fuzzy_text.split(/\s+/).reject(&:blank?)
+    words = word_text.split(/\s+/).reject(&:blank?)
 
-    { exact_phrases:, fuzzy_terms: }
+    { exact_phrases:, words: }
   end
 
   def where_exact(name, value)
@@ -269,13 +274,15 @@ module HasSearch
     }
   end
 
-  def build_range_date(value)
-    from = Date.parse(value)
-    to = from + 1
-    {
-      gte: from,
-      lt: to
-    }
+  def parse_date(value)
+    Date.iso8601(value.to_s)
+  rescue ArgumentError
+    nil
+  end
+
+  def number_filter(name, value)
+    number = Integer(value.to_s.strip, 10, exception: false)
+    number ? where_exact(name, number) : { match_none: {} }
   end
 
   def order

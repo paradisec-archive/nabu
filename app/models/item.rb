@@ -307,8 +307,9 @@ class Item < ApplicationRecord
     %w[full_identifier identifier title collector_sortname created_at updated_at language countries essences_count]
   end
 
-  searchkick geo_shape: [:bounds], locations: [:location], word_start: %i[identifier full_identifier collection_identifier], deep_paging: true,
-             merge_mappings: true, mappings: { properties: Language::SEARCH_MAPPINGS }
+  searchkick geo_shape: [:bounds], locations: [:location], word_start: %i[full_identifier], deep_paging: true,
+             merge_mappings: true,
+             mappings: { properties: { **Nabu::SearchFields::KEYWORD_MAPPINGS, identifier: Nabu::SearchFields::KEYWORD_MAPPING, **Language::SEARCH_MAPPINGS } }
 
   def self.search_includes
     includes = %i[
@@ -336,7 +337,7 @@ class Item < ApplicationRecord
     %i[
       full_identifier
       title description
-      originated_on originated_on_narrative url language dialect region received_on digitised_on metadata_imported_on metadata_exported_on ingest_notes tracking
+      originated_on_narrative url language dialect region ingest_notes tracking
       filename original_media access_narrative admin_comment
     ]
   end
@@ -347,21 +348,24 @@ class Item < ApplicationRecord
       title_blank description_blank
       originated_on_blank originated_on_narrative_blank url_blank language_blank dialect_blank region_blank original_media_blank admin_comment_blank
       received_on_blank digitised_on_blank metadata_imported_on_blank metadata_exported_on_blank ingest_notes_blank tracking_blank access_narrative_blank
-      collector_id country_ids subject_language_ids content_language_ids operator_id university_id data_category_ids data_type_ids discourse_type_id agent_id
+      collector_id country_ids subject_language_ids content_language_ids operator_id university_id data_category_ids data_type_ids discourse_type_id agent_ids
       admin_ids user_ids access_condition_id
       mimetype framesPerSecond samplerate channels
       metadata_exportable born_digital tapes_returned
       created_at_blank updated_at_blank
-      created_at updated_at
     ]
+  end
+
+  def self.search_number_fields
+    %i[samplerate framesPerSecond channels]
+  end
+
+  def self.search_date_fields
+    %i[created_at updated_at originated_on received_on digitised_on metadata_imported_on metadata_exported_on]
   end
 
   def self.search_staff_fields
     %i[ingest_notes tracking admin_comment]
-  end
-
-  def self.search_highlight_fields
-    %i[title description]
   end
 
   scope :search_import,
@@ -381,14 +385,11 @@ class Item < ApplicationRecord
     collection_admin_ids = collection.admins.map(&:id)
     collection_user_ids = collection.users.map(&:id)
     content_language_labels = content_languages.map(&:label).uniq
-    subject_language_labels = subject_languages.map(&:label).uniq
 
     data = {
       # Full text plus advanced search
       entity_type: 'Item',
-      id:,
       identifier:,
-      collection_identifier: collection.identifier,
       full_identifier:,
       title:,
       # Sort values for cross-index Oni search. title_sort is plain downcased prose; full_identifier_sort
@@ -403,23 +404,26 @@ class Item < ApplicationRecord
       access_narrative:,
       ingest_notes:,
       tracking:,
+      admin_comment:,
       original_media:,
+      url:,
+      originated_on_narrative:,
 
       # Extra things for basic full text search
       collector_name:,
       collector_sortname:,
       university_name:,
       operator_name:,
-      languages_with_code: content_language_labels,
       **Language.search_data(content_languages, labelled: content_languages + subject_languages),
       content_languages: content_language_labels,
-      subject_languages: subject_language_labels,
       countries: country_names,
-      country_codes: countries.map(&:code).uniq,
       data_categories: data_category_names,
       data_types: data_type_names,
       filename: essences.map(&:filename).uniq,
       mimetype: essences.map(&:mimetype).uniq,
+      samplerate: essences.filter_map(&:samplerate).uniq,
+      framesPerSecond: essences.filter_map(&:fps).uniq,
+      channels: essences.filter_map(&:channels).uniq,
 
       # Oni
       encodingFormat: essences.map(&:mimetype).uniq,
@@ -435,7 +439,6 @@ class Item < ApplicationRecord
       data_category_ids: data_categories.map(&:id).uniq,
       data_type_ids: data_types.map(&:id).uniq,
       subject_language_ids: subject_languages.map(&:id).uniq,
-      collection_id:,
       collector_id:,
       operator_id:,
       country_ids: countries.map(&:id).uniq,
@@ -490,6 +493,7 @@ class Item < ApplicationRecord
     blank_fields = %i[
       title description originated_on originated_on_narrative url language dialect region original_media received_on
       digitised_on ingest_notes metadata_imported_on metadata_exported_on tracking access_narrative admin_comment
+      created_at updated_at
     ]
     blank_fields.each do |field|
       data["#{field}_blank"] = public_send(field).blank?

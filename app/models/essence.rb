@@ -91,6 +91,7 @@ class Essence < ApplicationRecord
                      end_ms: { type: 'long' }
                    }
                  },
+                 **Nabu::SearchFields::KEYWORD_MAPPINGS,
                  **Language::SEARCH_MAPPINGS
                }
              }
@@ -103,6 +104,8 @@ class Essence < ApplicationRecord
       { collection: %i[admins users] }
     ])
   }
+
+  ITEM_SEARCH_ATTRIBUTES = %w[filename samplerate fps channels].freeze
 
   # The mimetype substrings the admin reports break the archive down by
   MEDIA_FAMILIES = %w[video audio image application text].freeze
@@ -265,29 +268,21 @@ class Essence < ApplicationRecord
   end
 
   def search_data
-    content_language_labels = item.content_languages.map(&:label).uniq
-
     {
       entity_type: 'Essence',
-      id:,
       filename:,
-      mimetype:,
       full_identifier:,
-      identifier: full_identifier,
       # Sort values for cross-index Oni search. Essences have no title, so title sorting falls back
       # to the downcased filename; full_identifier_sort is number-aware (downcased + zero-padded
       # numeric runs) so AA1-2 sorts before AA1-10.
       title_sort: filename&.downcase,
       full_identifier_sort: self.class.natural_sort_key(full_identifier),
-      collection_identifier: item.collection.identifier,
-      item_identifier: item.identifier,
 
       # Structured rows index segments *instead of* the flat field (no double indexing); a
       # phrase spanning a segment boundary not matching is an accepted trade-off (see #1155).
       extracted_text:,
       segments: extracted_segments,
 
-      languages_with_code: content_language_labels,
       **Language.search_data(item.content_languages),
       countries: item.country_names,
       collector_name: item.collector_name,
@@ -300,8 +295,6 @@ class Essence < ApplicationRecord
       root_collection_label: item.collection.facet_label,
 
       private: item.private? || item.collection.private?,
-      collector_id: item.collector_id,
-      operator_id: item.operator_id,
       # Read-visibility union: item editors + read-grantees + collection editors + read-grantees.
       # Consumed by HasSearch#visibility_clauses (an essence inherits its item's/collection's visibility).
       # Essences have no advanced-search facets, so unlike Collection/Item they carry no separate
@@ -334,26 +327,6 @@ class Essence < ApplicationRecord
     MEDIA_FAMILIES.each_with_object(stats) do |family, acc|
       acc[:"#{family}_size"] = mimetype_stats.sum { |row| row[:mimetype].to_s.include?(family) ? row[:bytes] || 0 : 0 }
     end
-  end
-
-  def self.search_user_fields
-    %i[access_user_ids]
-  end
-
-  def self.search_agg_fields
-    %i[languages_with_code countries collector_name encodingFormat entity_type]
-  end
-
-  def self.search_text_fields
-    %i[full_identifier filename extracted_text]
-  end
-
-  def self.search_filter_fields
-    %i[private collector_id operator_id mimetype]
-  end
-
-  def self.search_highlight_fields
-    %i[extracted_text filename]
   end
 
   def self.search_includes
@@ -413,8 +386,14 @@ class Essence < ApplicationRecord
   end
 
   def sync_parent_entities
-    return unless saved_change_to_mimetype? || saved_change_to_item_id? || previously_new_record? || destroyed?
+    if saved_change_to_mimetype? || saved_change_to_item_id? || previously_new_record? || destroyed?
+      sync_parent_media_types
+    elsif saved_changes.keys.intersect?(ITEM_SEARCH_ATTRIBUTES)
+      item&.reindex(mode: :async)
+    end
+  end
 
+  def sync_parent_media_types
     item&.entity&.update!(
       media_types: item.essences.distinct.pluck(:mimetype).compact.sort.join(',').presence,
       essences_count: item.essences.count
