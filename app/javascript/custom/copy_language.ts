@@ -1,4 +1,4 @@
-import type { EventChoice } from 'choices.js';
+import type { EventChoice, InputChoice } from 'choices.js';
 
 import { getChoicesInstance } from './choices_setup';
 
@@ -29,7 +29,7 @@ const copyLanguage = (src: string, dst: string) => {
     const srcProperties = new Map(srcSelected.map((choice) => [String(choice.value), choice.customProperties]));
 
     // Collect selected options from source
-    const selectedOptions: { value: string; label: string; labelDescription?: string; customProperties?: object }[] = [];
+    const selectedOptions: InputChoice[] = [];
     for (const srcOption of srcSelect.selectedOptions) {
       selectedOptions.push({
         value: srcOption.value,
