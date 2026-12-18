@@ -6,6 +6,7 @@ module Oni
     class Translator
       ANALYZER = 'searchkick_search2'.freeze
       SEGMENTS_FIELD = 'segments.text.analyzed'.freeze
+      UNFIELDED_FIELDS = Nabu::SearchFields::PUBLIC_TEXT.map { |field| "#{field}.analyzed" }.freeze
 
       def translate(node)
         case node
@@ -34,9 +35,9 @@ module Oni
         any_of(clauses)
       end
 
-      # The fields basic search uses: every analysed field, plus segments.
+      # The fields basic search uses: every public text field, plus segments.
       def unfielded(term)
-        multi_match = { query: term.text, fields: ['*.analyzed'], analyzer: ANALYZER }
+        multi_match = { query: term.text, fields: UNFIELDED_FIELDS, analyzer: ANALYZER }
         multi_match.merge!(term.phrase ? { type: 'phrase' } : { type: 'cross_fields', operator: 'and' })
         any_of([{ multi_match: }, segments(term)])
       end

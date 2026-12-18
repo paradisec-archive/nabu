@@ -4,6 +4,14 @@ require 'active_support/concern'
 module HasSearch
   extend ActiveSupport::Concern
 
+  BASIC_SEARCH_FIELDS = [
+    { 'full_identifier^20': :word_start },
+    { 'identifier^20': :word_start },
+    'title^10',
+    'description',
+    *(Nabu::SearchFields::PUBLIC_TEXT - %w[full_identifier identifier title description])
+  ].freeze
+
   included do
     class_attribute :search_model, instance_accessor: false, instance_predicate: false
 
@@ -28,13 +36,7 @@ module HasSearch
       @search = model.search(
         params[:search] || '*',
         includes: model.search_includes,
-        fields: [
-          { 'full_identifier^20': :word_start },
-          { 'identifier^20': :word_start },
-          'title^10',
-          'description',
-          '*'
-        ],
+        fields: BASIC_SEARCH_FIELDS,
 
         aggs: create_aggs,
 
@@ -50,6 +52,8 @@ module HasSearch
     end
 
     def build_advanced_search
+      ignore_staff_search_params unless current_user&.admin?
+
       @search = model.search(
         body:,
         includes: model.search_includes,
@@ -90,6 +94,13 @@ module HasSearch
   # Non-numeric ids belong to M2M OAuth apps, which only ever get public records.
   def user_id_filterable?
     current_user&.id.is_a?(Numeric)
+  end
+
+  def ignore_staff_search_params
+    model.search_staff_fields.each do |field|
+      params.delete(field)
+      params.delete("#{field}_blank")
+    end
   end
 
   # Advanced search (raw OpenSearch body) adapter for visibility_clauses.

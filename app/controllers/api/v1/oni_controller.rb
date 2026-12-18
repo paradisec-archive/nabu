@@ -289,7 +289,7 @@ module Api
           where:,
           aggs: @facets.searchkick_aggs,
           body_options:,
-          highlight: { tag: HIGHLIGHT_TAG }
+          highlight: { tag: HIGHLIGHT_TAG, fields: Nabu::SearchFields::PUBLIC_TEXT }
         }
 
         @search = if query.search_type == 'advanced'

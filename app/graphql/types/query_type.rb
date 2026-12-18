@@ -177,6 +177,11 @@ module Types
       }.merge(args.to_h).symbolize_keys
       @current_user = context[:current_user]
 
+      staff_args = Item.search_staff_fields & args.keys
+      if staff_args.any? && !@current_user&.admin?
+        raise GraphQL::ExecutionError, "Only admins can search items by #{staff_args.join(', ')}"
+      end
+
       search = build_advanced_search
       ItemResult.new(
         search.total_count,

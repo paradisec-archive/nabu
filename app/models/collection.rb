@@ -261,6 +261,10 @@ class Collection < ApplicationRecord
     ]
   end
 
+  def self.search_staff_fields
+    %i[comments]
+  end
+
   def self.search_highlight_fields
     %i[title description]
   end

@@ -356,6 +356,10 @@ class Item < ApplicationRecord
     ]
   end
 
+  def self.search_staff_fields
+    %i[ingest_notes tracking admin_comment]
+  end
+
   def self.search_highlight_fields
     %i[title description]
   end

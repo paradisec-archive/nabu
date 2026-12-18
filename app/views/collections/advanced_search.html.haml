@@ -166,13 +166,14 @@
             Blank
             = check_box_tag :updated_at_blank, true, params[:updated_at_blank]
 
-        %tr
-          %th= label_tag :comments
-          %td
-            = text_field_tag :comments, params[:comments]
-            %br
-            Blank
-            = check_box_tag :comments_blank, true, params[:comments_blank]
+        - if current_user.admin?
+          %tr
+            %th= label_tag :comments
+            %td
+              = text_field_tag :comments, params[:comments]
+              %br
+              Blank
+              = check_box_tag :comments_blank, true, params[:comments_blank]
 
     %fieldset
       %legend Admin Information
