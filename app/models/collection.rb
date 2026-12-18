@@ -261,6 +261,10 @@ class Collection < ApplicationRecord
     ]
   end
 
+  def self.search_number_fields
+    []
+  end
+
   def self.search_date_fields
     %i[created_at updated_at]
   end

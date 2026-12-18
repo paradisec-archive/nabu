@@ -12,8 +12,7 @@ module Nabu
       title university_name
     ].freeze
 
-    # Exact match only: these feed filters, sorts and facets, never free text. Shared by every index, as a
-    # cross-index sort fails unless the field is mapped the same in each.
+    # Mapped the same in every index, or a cross-index sort fails.
     KEYWORD = %w[
       access_condition_name collector_sortname content_languages encodingFormat entity_type
       full_identifier_sort identifier_sort languages mimetype operator_name

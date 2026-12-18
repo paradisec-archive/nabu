@@ -121,7 +121,7 @@ describe 'Oni basic search', :no_catalog_upload, :search, type: :request do
       expect(names).to include('Recording one')
     end
 
-    it "does not find a collection by its media, tape location or metadata source" do
+    it 'does not find a collection by its media, tape location or metadata source' do
       create(:collection, :reindex, title: 'Paperwork', media: 'Reels wombatmedia', tape_location: 'Shelf wombatshelf',
                                     metadata_source: 'Card wombatcard')
 

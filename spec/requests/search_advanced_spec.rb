@@ -54,10 +54,12 @@ describe 'Nabu advanced search', :no_catalog_upload, :search, type: :request do
     end
 
     it 'finds nothing for a date it cannot read' do
-      get advanced_search_items_path(originated_on: 'sometime')
+      ['sometime', 'March 1975', '1' * 200].each do |value|
+        get advanced_search_items_path(originated_on: value)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).not_to include(item_link(item))
+        expect(response).to have_http_status(:ok)
+        expect(response.body).not_to include(item_link(item))
+      end
     end
   end
 
@@ -98,6 +100,22 @@ describe 'Nabu advanced search', :no_catalog_upload, :search, type: :request do
       expect(response.body).to include(item_link(item))
       expect(response.body).not_to include(item_link(other))
     end
+
+    get advanced_search_items_path(samplerate: '44.1k')
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include(item_link(item))
+  end
+
+  it 'finds an item by a file value corrected later' do
+    item = create(:item, collection:)
+    essence = create(:video_essence, item:)
+    item.reload.reindex(refresh: true)
+
+    perform_enqueued_jobs { essence.update!(samplerate: 48_000) }
+    Item.search_index.refresh
+
+    get advanced_search_items_path(samplerate: 48_000)
+    expect(response.body).to include(item_link(item))
   end
 
   describe 'text boxes' do

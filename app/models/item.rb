@@ -356,6 +356,10 @@ class Item < ApplicationRecord
     ]
   end
 
+  def self.search_number_fields
+    %i[samplerate framesPerSecond channels]
+  end
+
   def self.search_date_fields
     %i[created_at updated_at originated_on received_on digitised_on metadata_imported_on metadata_exported_on]
   end

@@ -119,7 +119,11 @@ module HasSearch
     filter = []
     should = user_filter
     filter.push({ bool: { should: } }) if should&.any?
-    filter += model.search_filter_fields.map { |name| where_exact(name, params[name]) if params[name].present? }.compact
+    filter += model.search_filter_fields.filter_map do |name|
+      next if params[name].blank?
+
+      model.search_number_fields.include?(name) ? number_filter(name, params[name]) : where_exact(name, params[name])
+    end
 
     filter.push(where_geo) if params[:north_limit]
 
@@ -271,9 +275,14 @@ module HasSearch
   end
 
   def parse_date(value)
-    Date.parse(value.to_s)
-  rescue Date::Error
+    Date.iso8601(value.to_s)
+  rescue ArgumentError
     nil
+  end
+
+  def number_filter(name, value)
+    number = Integer(value.to_s.strip, 10, exception: false)
+    number ? where_exact(name, number) : { match_none: {} }
   end
 
   def order

@@ -106,6 +106,8 @@ class Essence < ApplicationRecord
     ])
   }
 
+  ITEM_SEARCH_ATTRIBUTES = %w[filename samplerate fps channels].freeze
+
   # The mimetype substrings the admin reports break the archive down by
   MEDIA_FAMILIES = %w[video audio image application text].freeze
 
@@ -385,8 +387,14 @@ class Essence < ApplicationRecord
   end
 
   def sync_parent_entities
-    return unless saved_change_to_mimetype? || saved_change_to_item_id? || previously_new_record? || destroyed?
+    if saved_change_to_mimetype? || saved_change_to_item_id? || previously_new_record? || destroyed?
+      sync_parent_media_types
+    elsif saved_changes.keys.intersect?(ITEM_SEARCH_ATTRIBUTES)
+      item&.reindex(mode: :async)
+    end
+  end
 
+  def sync_parent_media_types
     item&.entity&.update!(
       media_types: item.essences.distinct.pluck(:mimetype).compact.sort.join(',').presence,
       essences_count: item.essences.count
