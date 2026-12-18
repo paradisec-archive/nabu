@@ -180,6 +180,15 @@ describe 'Record access', :no_catalog_upload, type: :request do
       expect(response).to have_http_status(:unprocessable_content)
     end
 
+    it 'needs one even when a token is also sent' do
+      sign_in create(:admin_user)
+      token = create(:user_public_token, resource_owner_id: create(:user, :with_grant).id)
+
+      post '/graphql', params: { query: '{ __typename }', access_token: token.token }
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
     it 'still accepts a bearer token without one' do
       token = create(:admin_user_public_token, resource_owner_id: create(:admin_user).id)
 
