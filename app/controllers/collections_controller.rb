@@ -2,17 +2,6 @@ require 'nabu/spreadsheet'
 
 # rubocop:disable Metrics/ClassLength,Metrics/MethodLength
 class CollectionsController < ApplicationController
-  # The GeoJSON feeds are consumed by third-party map viewers (e.g. TLCMap) via a cross-site
-  # fetch that cannot carry our SameSite session cookie, so they must not require authentication.
-  # They expose only public data (see index/show), and collection-level privacy is still enforced
-  # by load_and_authorize_resource. Re-add auth and the Nabu access gate for everything except those GeoJSON feeds; every
-  # other action - including HTML index/show and search - stays login-gated. (Conditional
-  # skip_before_action is unreliable here, so we skip wholesale and re-add with the condition.)
-  skip_before_action :authenticate_user!
-  skip_before_action :require_nabu_access
-  before_action :authenticate_user!, unless: :geo_json_feed?
-  before_action :require_nabu_access, unless: :geo_json_feed?
-
   before_action :find_item, only: %i[show edit]
   before_action :tidy_params, only: %i[create update bulk_update]
   load_and_authorize_resource find_by: :identifier, except: %i[search advanced_search bulk_update bulk_edit]
@@ -21,39 +10,6 @@ class CollectionsController < ApplicationController
   include HasReturnToLastSearch
   include HasSearch
   self.search_model = Collection
-
-  def index
-    @collections = Collection.where(private: false)
-
-    description = 'PARADISEC (Pacific And Regional Archive for DIgital Sources in Endangered Cultures)'
-    description << ' curates digital material about small or endangered languages.'
-
-    respond_to do |format|
-      format.geo_json do
-        json = {
-          type: 'FeatureCollection',
-          metadata: {
-            id: 'PARADISEC',
-            name: 'PARADISEC Collections',
-            description:,
-            url: 'https://catalog.paradisec.org.au',
-            public: true,
-            publisher: 'Pacific and Regional Archive for Digital Sources in Endangered Cultures (PARADISEC)',
-            contact: 'admin@paradisec.org.au'
-          },
-          display: {
-            basemapGallery: false,
-            info: {
-              display: 'disabled'
-            }
-          },
-          features: @collections.map { |collection| collection.as_geo_json(repository_collection_url(collection)) }.compact
-        }
-
-        render json:
-      end
-    end
-  end
 
   def show
     @num_items = @collection.items.count
@@ -74,38 +30,6 @@ class CollectionsController < ApplicationController
     @items = @items.order("#{sort_column} #{sort_direction}").load
 
     @page_title = "Nabu - #{@collection.title}"
-
-    license = @collection.access_condition.name if @collection.access_condition
-    rights = @collection.access_condition.name if @collection.access_condition
-
-    respond_to do |format|
-      format.html
-      format.geo_json do
-        json = {
-          type: 'FeatureCollection',
-          metadata: {
-            id: @collection.full_identifier,
-            name: @collection.title,
-            description: @collection.description || '',
-            url: repository_collection_url(@collection),
-            public: true,
-            publisher: @collection.collector&.name,
-            contact: 'admin@paradisec.org.au',
-            license:,
-            rights:
-          },
-          display: {
-            basemapGallery: false,
-            info: {
-              display: 'disabled'
-            }
-          },
-          features: @collection.items.accessible_by(current_ability).map { |item| item.as_geo_json(repository_item_url(@collection, item)) }.compact
-        }
-
-        render json:
-      end
-    end
   end
 
   def new
@@ -347,10 +271,6 @@ class CollectionsController < ApplicationController
   end
 
   private
-
-  def geo_json_feed?
-    request.format.geo_json? && action_name.in?(%w[index show])
-  end
 
   # So we can include things and solve N + 1 queries
   def find_item

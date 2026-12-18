@@ -37,6 +37,15 @@ describe 'Nabu access', type: :request do
       get '/api/v1/oni/entities'
       expect(response).to have_http_status(:ok)
     end
+
+    it 'serves the collection map feeds but not the collection page' do
+      get collections_path(format: :geo_json)
+      expect(response).to have_http_status(:ok)
+      get collection_path(collection, format: :geo_json)
+      expect(response).to have_http_status(:ok)
+      get collection_path(collection)
+      expect(response).to redirect_to(new_user_session_path)
+    end
   end
 
   ['Oni-only', 'collector with no grant'].each do |kind|
@@ -86,6 +95,11 @@ describe 'Nabu access', type: :request do
 
       it 'serves the Oni API' do
         get '/api/v1/oni/entities'
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'serves the collection map feed' do
+        get collection_path(collection, format: :geo_json)
         expect(response).to have_http_status(:ok)
       end
 
