@@ -126,14 +126,17 @@ module HasSearch
     filter
   end
 
-  def range
-    range = {}
-    range_names = %i[created_at updated_at]
-    range_names.each { |name| range[name] = build_range_date(params[name]) if params[name].present? }
+  def ranges
+    ranges = model.search_date_fields.filter_map do |name|
+      next if params[name].blank?
 
-    range[:essences_count] = { lte: 0 } if params[:no_files]
+      date = parse_date(params[name])
+      date ? { range: { name => { gte: date, lt: date + 1 } } } : { match_none: {} }
+    end
 
-    range
+    ranges.push({ range: { essences_count: { lte: 0 } } }) if params[:no_files]
+
+    ranges
   end
 
   def body
@@ -166,7 +169,7 @@ module HasSearch
     }
 
     body[:query][:bool][:filter] = { bool: { must: filter } } if filter.any?
-    body[:query][:bool][:must].push({ range: }) if range.any?
+    body[:query][:bool][:must].concat(ranges)
 
     if params[:exclusions].present?
       body[:query][:bool][:filter] ||= { bool: {} }
@@ -206,7 +209,7 @@ module HasSearch
             {
               bool: {
                 should: [
-                  {  match: { "#{name}.analyzed": { query: value, boost: boost * 10  } } }
+                  { match: { "#{name}.analyzed": { query: value, operator: 'and', boost: boost * 10 } } }
                 ]
               }
             }
@@ -269,13 +272,10 @@ module HasSearch
     }
   end
 
-  def build_range_date(value)
-    from = Date.parse(value)
-    to = from + 1
-    {
-      gte: from,
-      lt: to
-    }
+  def parse_date(value)
+    Date.parse(value.to_s)
+  rescue Date::Error
+    nil
   end
 
   def order

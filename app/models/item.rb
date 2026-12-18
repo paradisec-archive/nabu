@@ -336,7 +336,7 @@ class Item < ApplicationRecord
     %i[
       full_identifier
       title description
-      originated_on originated_on_narrative url language dialect region received_on digitised_on metadata_imported_on metadata_exported_on ingest_notes tracking
+      originated_on_narrative url language dialect region ingest_notes tracking
       filename original_media access_narrative admin_comment
     ]
   end
@@ -347,13 +347,17 @@ class Item < ApplicationRecord
       title_blank description_blank
       originated_on_blank originated_on_narrative_blank url_blank language_blank dialect_blank region_blank original_media_blank admin_comment_blank
       received_on_blank digitised_on_blank metadata_imported_on_blank metadata_exported_on_blank ingest_notes_blank tracking_blank access_narrative_blank
-      collector_id country_ids subject_language_ids content_language_ids operator_id university_id data_category_ids data_type_ids discourse_type_id agent_id
+      collector_id country_ids subject_language_ids content_language_ids operator_id university_id data_category_ids data_type_ids discourse_type_id agent_ids
       admin_ids user_ids access_condition_id
       mimetype framesPerSecond samplerate channels
       metadata_exportable born_digital tapes_returned
       created_at_blank updated_at_blank
       created_at updated_at
     ]
+  end
+
+  def self.search_date_fields
+    %i[created_at updated_at originated_on received_on digitised_on metadata_imported_on metadata_exported_on]
   end
 
   def self.search_staff_fields
