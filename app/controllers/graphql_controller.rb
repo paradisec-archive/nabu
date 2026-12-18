@@ -7,6 +7,7 @@ class GraphqlController < ApiController
   # avoid getting 401'd for not having a CSRF token
   # skip_before_action :verify_authenticity_token, only: [:execute]
 
+  before_action :verify_authenticity_token, unless: -> { doorkeeper_token.present? }
   before_action :check_auth, except: [:schema]
 
   def execute

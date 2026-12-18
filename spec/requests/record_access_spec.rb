@@ -163,4 +163,29 @@ describe 'Record access', :no_catalog_upload, type: :request do
       expect(collection.reload).to have_attributes(identifier: 'KEEP1', title: 'New title')
     end
   end
+
+  describe 'GraphQL from a browser session' do
+    around do |example|
+      ActionController::Base.allow_forgery_protection = true
+      example.run
+    ensure
+      ActionController::Base.allow_forgery_protection = false
+    end
+
+    it 'needs a CSRF token' do
+      sign_in create(:admin_user)
+
+      post '/graphql', params: { query: '{ __typename }' }
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'still accepts a bearer token without one' do
+      token = create(:admin_user_public_token, resource_owner_id: create(:admin_user).id)
+
+      post '/graphql', params: { query: '{ __typename }' }, headers: { 'Authorization' => "Bearer #{token.token}" }
+
+      expect(response.parsed_body.dig('data', '__typename')).to eq('Query')
+    end
+  end
 end
