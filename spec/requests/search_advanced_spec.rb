@@ -69,6 +69,62 @@ describe 'Nabu advanced search', :no_catalog_upload, :search, type: :request do
     end
   end
 
+  describe 'item text fields' do
+    let!(:item) do
+      create(:item, :reindex, collection:, url: 'https://example.org/bilbyurl', originated_on_narrative: 'Around bilbynarr time',
+                              admin_comment: 'Check bilbycomment later')
+    end
+
+    it 'finds by url' do
+      get advanced_search_items_path(url: 'bilbyurl')
+
+      expect(response.body).to include(item_link(item))
+    end
+
+    it 'finds by originated on narrative' do
+      get advanced_search_items_path(originated_on_narrative: 'bilbynarr')
+
+      expect(response.body).to include(item_link(item))
+    end
+
+    it 'finds by admin comment' do
+      get advanced_search_items_path(admin_comment: 'bilbycomment')
+
+      expect(response.body).to include(item_link(item))
+    end
+  end
+
+  describe 'item file technical fields' do
+    let!(:item) do
+      item = create(:item, collection:)
+      create(:video_essence, item:)
+      item.reload.reindex(refresh: true)
+      item
+    end
+    let!(:other) { create(:item, :reindex, collection:) }
+
+    it 'finds by samplerate' do
+      get advanced_search_items_path(samplerate: 44_000)
+
+      expect(response.body).to include(item_link(item))
+      expect(response.body).not_to include(item_link(other))
+    end
+
+    it 'finds by frames per second' do
+      get advanced_search_items_path(framesPerSecond: 24)
+
+      expect(response.body).to include(item_link(item))
+      expect(response.body).not_to include(item_link(other))
+    end
+
+    it 'finds by channels' do
+      get advanced_search_items_path(channels: 2)
+
+      expect(response.body).to include(item_link(item))
+      expect(response.body).not_to include(item_link(other))
+    end
+  end
+
   describe 'text boxes' do
     let!(:both) { create(:item, :reindex, collection:, description: 'A kava ceremony in the village') }
     let!(:one) { create(:item, :reindex, collection:, description: 'Drinking kava at night') }

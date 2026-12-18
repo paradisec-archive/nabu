@@ -407,7 +407,10 @@ class Item < ApplicationRecord
       access_narrative:,
       ingest_notes:,
       tracking:,
+      admin_comment:,
       original_media:,
+      url:,
+      originated_on_narrative:,
 
       # Extra things for basic full text search
       collector_name:,
@@ -424,6 +427,9 @@ class Item < ApplicationRecord
       data_types: data_type_names,
       filename: essences.map(&:filename).uniq,
       mimetype: essences.map(&:mimetype).uniq,
+      samplerate: essences.filter_map(&:samplerate).uniq,
+      framesPerSecond: essences.filter_map(&:fps).uniq,
+      channels: essences.filter_map(&:channels).uniq,
 
       # Oni
       encodingFormat: essences.map(&:mimetype).uniq,

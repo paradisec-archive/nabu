@@ -4,15 +4,15 @@ describe 'Nabu search on staff-only fields', :no_catalog_upload, :search, type: 
   let(:collection) { create(:collection, :reindex, private: false, comments: 'Deposit chased in wombatcomment') }
   let!(:item) do
     create(:item, :reindex, collection:, private: false, ingest_notes: 'Reel quokkanote was damaged', tracking: 'Shelf numbattrack',
-                            original_media: 'Cassette echidnamedia')
+                            admin_comment: 'Check bilbycomment later', original_media: 'Cassette echidnamedia')
   end
 
   let(:item_link) { %(href="#{collection_item_path(collection, item)}") }
   let(:collection_link) { %(href="#{collection_path(collection)}") }
 
   shared_examples 'basic search without staff-only fields' do
-    it 'does not find an item by its ingest notes or tracking' do
-      %w[quokkanote numbattrack].each do |word|
+    it 'does not find an item by its ingest notes, tracking or admin comment' do
+      %w[quokkanote numbattrack bilbycomment].each do |word|
         get search_items_path(search: word)
         expect(response.body).not_to include(item_link)
       end
@@ -60,7 +60,7 @@ describe 'Nabu search on staff-only fields', :no_catalog_upload, :search, type: 
       end
 
       it 'ignores staff-only parameters' do
-        get advanced_search_items_path(full_identifier: item.full_identifier, ingest_notes: 'nomatch', tracking_blank: true)
+        get advanced_search_items_path(full_identifier: item.full_identifier, ingest_notes: 'nomatch', admin_comment: 'nomatch', tracking_blank: true)
         expect(response.body).to include(item_link)
 
         get advanced_search_collections_path(identifier: collection.identifier, comments: 'nomatch', comments_blank: true)
