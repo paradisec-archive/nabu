@@ -38,6 +38,20 @@ describe 'Oni basic search', :no_catalog_upload, :search, type: :request do
       expect(names).to be_empty
     end
 
+    it 'finds the word typed, not other forms of it' do
+      post search_path, params: { query: 'song' }
+
+      expect(names).to be_empty
+    end
+
+    it 'ignores accents' do
+      create(:collection, :reindex, title: 'Wāru stories', description: 'Recorded in Ngārluma country')
+
+      post search_path, params: { query: 'waru ngarluma' }
+
+      expect(names).to contain_exactly('Wāru stories')
+    end
+
     it 'matches a double-quoted phrase only when its words are together and in order' do
       post search_path, params: { query: '"songs and stories"' }
       expect(names).to contain_exactly('Songs and stories')

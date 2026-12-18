@@ -307,7 +307,7 @@ class Item < ApplicationRecord
     %w[full_identifier identifier title collector_sortname created_at updated_at language countries essences_count]
   end
 
-  searchkick geo_shape: [:bounds], locations: [:location], word_start: %i[full_identifier], deep_paging: true,
+  searchkick geo_shape: [:bounds], locations: [:location], word_start: %i[full_identifier], deep_paging: true, stem: false,
              merge_mappings: true,
              mappings: { properties: { **Nabu::SearchFields::KEYWORD_MAPPINGS, identifier: Nabu::SearchFields::KEYWORD_MAPPING, **Language::SEARCH_MAPPINGS } }
 

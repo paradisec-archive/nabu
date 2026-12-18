@@ -216,7 +216,7 @@ class Collection < ApplicationRecord
     CatalogMetadataJob.enqueue_debounced(self, false)
   end
 
-  searchkick geo_shape: [:bounds], locations: [:location], word_start: [:identifier], deep_paging: true,
+  searchkick geo_shape: [:bounds], locations: [:location], word_start: [:identifier], deep_paging: true, stem: false,
              merge_mappings: true, mappings: { properties: { **Nabu::SearchFields::KEYWORD_MAPPINGS, **Language::SEARCH_MAPPINGS } }
 
   def self.sortable_columns
