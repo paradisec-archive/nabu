@@ -11,9 +11,9 @@ pre-commit:
       glob: "{*.rb,*.rake,*.jb,Gemfile}"
       run: bin/nabu_run bin/rubocop --force-exclusion {staged_files}
 
-    - name: cdk typecheck
-      glob: "cdk/**/*.ts"
-      run: pnpm --filter cdk lint:types
+    - name: types
+      glob: "*.ts"
+      run: pnpm run lint:types
 
 commit-msg:
   jobs:

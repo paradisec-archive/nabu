@@ -34,7 +34,7 @@ nabu_run bundle exec rubocop
   prefix it with `NABU_SEARCH_PORT=<free port>`. Run everything else through `nabu_run`, not `docker compose`.
 - `bin/test_prune` (on the host, not via `nabu_run`) lists test databases, indices and buckets left by removed worktrees; `--delete` drops them.
   Only run it by hand.
-- Run `nabu_run bin/ci` before calling work done. It runs rubocop, Biome, knip, brakeman, bundle-audit and pnpm audit, then the full suite if those passed.
+- Run `nabu_run bin/ci` before calling work done. It runs rubocop, Biome, knip, TypeScript type checking, brakeman, bundle-audit and pnpm audit, then the full suite if those passed.
 
 ## Deploying
 

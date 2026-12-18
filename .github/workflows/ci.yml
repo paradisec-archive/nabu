@@ -93,6 +93,9 @@ jobs:
       - name: Find unused files, exports and dependencies with knip
         run: pnpm lint:knip
 
+      - name: Check types
+        run: pnpm lint:types
+
   test:
     runs-on: ubuntu-latest
 
