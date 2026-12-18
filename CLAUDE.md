@@ -34,7 +34,7 @@ nabu_run bundle exec rubocop
   prefix it with `NABU_SEARCH_PORT=<free port>`. Run everything else through `nabu_run`, not `docker compose`.
 - `bin/test_prune` (on the host, not via `nabu_run`) lists test databases, indices and buckets left by removed worktrees; `--delete` drops them.
   Only run it by hand.
-- Run `nabu_run bin/ci` before calling work done. It runs rubocop, Biome, knip, brakeman, bundle-audit and pnpm audit, then the full suite if those passed.
+- Run `nabu_run bin/ci` before calling work done. It runs rubocop, Biome, knip, TypeScript type checking, brakeman, bundle-audit and pnpm audit, then the full suite if those passed.
 
 ## Deploying
 
@@ -46,16 +46,11 @@ nabu_run bundle exec rubocop
 - To check what's running, read the image from the `app` service's task definition, log in with `aws ecr get-login-password`, then
   `docker buildx imagetools inspect <image>` and look for `RUBY_VERSION`.
 
-## Agent skills
+## How we work
 
-### Issue tracker
-
-Issues and PRDs live in `paradisec-archive/nabu` GitHub Issues (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Five canonical triage roles mapped to default label names. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+- Sign-off: Full review. Nabu guards access to restricted recordings and is the archive's catalogue of record, so a bug could leak
+  or lose data.
+- Breaking changes: not allowed in the OAI-PMH feeds, the GraphQL schema or API v1, which OLAC and others depend on. Fine
+  elsewhere: John deploys the only copy.
+- Issues: GitHub.
+- A `maybe-later` issue has a comment saying what it's waiting for.

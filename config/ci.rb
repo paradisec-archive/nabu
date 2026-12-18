@@ -4,6 +4,7 @@ CI.run do
   step 'Style: Ruby', 'bin/rubocop'
   step 'Style: Biome', 'pnpm lint:biome'
   step 'Unused code: knip', 'pnpm lint:knip'
+  step 'Types: TypeScript', 'pnpm lint:types'
 
   step 'Security: Brakeman code analysis', 'bin/brakeman --no-pager'
   step 'Security: Gem audit', 'bin/bundle-audit'

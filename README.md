@@ -73,7 +73,7 @@ Set `NABU_TEST_NAMESPACE` to choose a namespace explicitly, or to an empty strin
 nabu_run bin/ci
 ```
 
-`bin/ci` runs rubocop, brakeman and bundle-audit, then `bin/test` if those passed. It reports each step's runtime and exits non-zero if any fails.
+`bin/ci` runs rubocop, Biome, knip, TypeScript type checking, brakeman, bundle-audit and pnpm audit, then `bin/test` if those passed. It reports each step's runtime and exits non-zero if any fails.
 The steps live in `config/ci.rb`. GitHub Actions runs the same checks, with linting, security scanning and the tests as separate jobs.
 
 ## Pruning test namespaces
