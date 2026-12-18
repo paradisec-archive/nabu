@@ -3,6 +3,10 @@ class Types::CollectionType < Types::BaseObject
     super && context[:current_ability].can?(:read, object)
   end
 
+  def self.scope_items(items, context)
+    items.accessible_by(context[:current_ability])
+  end
+
   field :id, ID, null: false
 
   field :content_languages, [Types::LanguageType, null: true], null: true, camelize: false

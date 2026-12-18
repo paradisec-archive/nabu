@@ -3,6 +3,10 @@ class Types::ItemType < Types::BaseObject
     super && context[:current_ability].can?(:read, object)
   end
 
+  def self.scope_items(items, context)
+    items.accessible_by(context[:current_ability])
+  end
+
   field :access_class, String, null: true, camelize: false
   field :access_condition, Types::AccessConditionType, null: true, camelize: false
   field :access_condition_name, String, null: true, camelize: false

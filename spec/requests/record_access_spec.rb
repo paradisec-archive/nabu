@@ -145,8 +145,31 @@ describe 'Record access', :no_catalog_upload, type: :request do
       query = "{ item(fullIdentifier: \"#{visible.full_identifier}\") { access_condition { items { title } } } }"
       post '/graphql', params: { query: }
 
-      titles = response.parsed_body.dig('data', 'item', 'access_condition', 'items').compact.pluck('title')
-      expect(titles).not_to include('Hidden item')
+      expect(response.parsed_body.dig('data', 'item', 'access_condition', 'items')).to eq([{ 'title' => visible.title }])
+    end
+
+    it 'leaves out private collections in nested lists' do
+      create(:collection, private: true, access_condition: visible.access_condition, title: 'Hidden collection')
+      collection.update!(access_condition: visible.access_condition)
+
+      query = "{ item(fullIdentifier: \"#{visible.full_identifier}\") { access_condition { collections { title } } } }"
+      post '/graphql', params: { query: }
+
+      expect(response.parsed_body.dig('data', 'item', 'access_condition', 'collections')).to eq([{ 'title' => collection.title }])
+    end
+  end
+
+  describe 'GraphQL item search', :search do
+    it 'still returns readable items' do
+      collection = create(:collection, :reindex, private: false)
+      item = create(:item, :reindex, collection:, private: false)
+      Item.search_index.refresh
+      sign_in create(:user, :with_grant)
+
+      post '/graphql', params: { query: '{ items { total results { full_identifier } } }' }
+
+      expect(response.parsed_body['errors']).to be_nil
+      expect(response.parsed_body.dig('data', 'items', 'results')).to include({ 'full_identifier' => item.full_identifier })
     end
   end
 
