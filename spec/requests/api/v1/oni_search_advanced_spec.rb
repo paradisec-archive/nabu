@@ -128,7 +128,10 @@ describe 'Oni advanced search', :no_catalog_upload, :search, type: :request do
   end
 
   describe 'text:' do
-    let(:item) { create(:item, :reindex, title: 'Kurrama notes', private: false) }
+    let(:open_condition) { create(:access_condition, name: 'Open (subject to agreeing to PDSC access conditions)') }
+    let(:item) { create(:item, :reindex, title: 'Kurrama notes', private: false, access_condition: open_condition) }
+
+    before { sign_in create(:user) }
 
     it "finds a word in a file's extracted text and segments, with segment highlights" do
       create_file(item, 'flat.txt', extracted_content: 'a kurrama wordlist', extracted_content_type: 'text')
