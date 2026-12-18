@@ -22,9 +22,9 @@ describe LanguageReindexJob, :no_catalog_upload, :search do
     label = 'Walpiri (wbp) · ISO 639-3'
     expect(indexed(tagged_collection)['languages']).to eq([label])
     expect(indexed(content_item)['content_languages']).to eq([label])
-    expect(indexed(content_item)['languages_with_code']).to eq([label])
-    expect(indexed(content_item.collection)['languages_with_code']).to eq([label])
-    expect(indexed(subject_item)['subject_languages']).to eq([label])
-    expect(indexed(essence)['languages_with_code']).to eq([label])
+    [content_item, content_item.collection, subject_item, essence].each do |record|
+      expect(indexed(record)['language_labels']).to include(label)
+      expect(indexed(record)['language_labels']).not_to include('Warlpiri (wbp) · ISO 639-3')
+    end
   end
 end

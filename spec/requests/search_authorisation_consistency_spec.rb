@@ -110,7 +110,7 @@ describe 'Search/Ability authorisation consistency', :search, type: :request do
     # is public OR current_user is in its access_user_ids union. This pins the union to Ability's
     # essence :read paths, which cascade from the item and collection grants.
     def essence_visible_to?(reader)
-      Essence.search('*', where: { _or: [{ private: false }, { access_user_ids: reader.id }] }, load: false).map(&:id).include?(essence.id)
+      Essence.search('*', where: { _or: [{ private: false }, { access_user_ids: reader.id }] }, load: false).map(&:id).include?(essence.id.to_s)
     end
 
     it 'is denied read by ability when there is no grant' do

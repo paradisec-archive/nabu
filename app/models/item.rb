@@ -307,8 +307,9 @@ class Item < ApplicationRecord
     %w[full_identifier identifier title collector_sortname created_at updated_at language countries essences_count]
   end
 
-  searchkick geo_shape: [:bounds], locations: [:location], word_start: %i[identifier full_identifier collection_identifier], deep_paging: true,
-             merge_mappings: true, mappings: { properties: Language::SEARCH_MAPPINGS }
+  searchkick geo_shape: [:bounds], locations: [:location], word_start: %i[full_identifier], deep_paging: true,
+             merge_mappings: true,
+             mappings: { properties: { **Nabu::SearchFields::KEYWORD_MAPPINGS, identifier: Nabu::SearchFields::KEYWORD_MAPPING, **Language::SEARCH_MAPPINGS } }
 
   def self.search_includes
     includes = %i[
@@ -364,10 +365,6 @@ class Item < ApplicationRecord
     %i[ingest_notes tracking admin_comment]
   end
 
-  def self.search_highlight_fields
-    %i[title description]
-  end
-
   scope :search_import,
         lambda {
           includes(:content_languages, :subject_languages, :countries, :university, :data_types, :data_categories, :discourse_type,
@@ -385,14 +382,11 @@ class Item < ApplicationRecord
     collection_admin_ids = collection.admins.map(&:id)
     collection_user_ids = collection.users.map(&:id)
     content_language_labels = content_languages.map(&:label).uniq
-    subject_language_labels = subject_languages.map(&:label).uniq
 
     data = {
       # Full text plus advanced search
       entity_type: 'Item',
-      id:,
       identifier:,
-      collection_identifier: collection.identifier,
       full_identifier:,
       title:,
       # Sort values for cross-index Oni search. title_sort is plain downcased prose; full_identifier_sort
@@ -417,12 +411,9 @@ class Item < ApplicationRecord
       collector_sortname:,
       university_name:,
       operator_name:,
-      languages_with_code: content_language_labels,
       **Language.search_data(content_languages, labelled: content_languages + subject_languages),
       content_languages: content_language_labels,
-      subject_languages: subject_language_labels,
       countries: country_names,
-      country_codes: countries.map(&:code).uniq,
       data_categories: data_category_names,
       data_types: data_type_names,
       filename: essences.map(&:filename).uniq,
@@ -445,7 +436,6 @@ class Item < ApplicationRecord
       data_category_ids: data_categories.map(&:id).uniq,
       data_type_ids: data_types.map(&:id).uniq,
       subject_language_ids: subject_languages.map(&:id).uniq,
-      collection_id:,
       collector_id:,
       operator_id:,
       country_ids: countries.map(&:id).uniq,

@@ -217,7 +217,7 @@ class Collection < ApplicationRecord
   end
 
   searchkick geo_shape: [:bounds], locations: [:location], word_start: [:identifier], deep_paging: true,
-             merge_mappings: true, mappings: { properties: Language::SEARCH_MAPPINGS }
+             merge_mappings: true, mappings: { properties: { **Nabu::SearchFields::KEYWORD_MAPPINGS, **Language::SEARCH_MAPPINGS } }
 
   def self.sortable_columns
     %w[identifier title collector_sortname university_name created_at updated_at languages countries]
@@ -269,9 +269,6 @@ class Collection < ApplicationRecord
     %i[comments]
   end
 
-  def self.search_highlight_fields
-    %i[title description]
-  end
   scope :search_import, lambda {
                           includes(:university, :collector, :operator, :field_of_research, :languages, :countries, :admins, :users, :grants,
                                    :access_condition, :content_languages, :essences, :data_categories, :data_types, :discourse_types,
@@ -291,7 +288,6 @@ class Collection < ApplicationRecord
       operator_name:,
       field_of_research: field_of_research_name,
       languages: languages.map(&:label).uniq,
-      languages_with_code: content_languages.map(&:label).uniq,
       **Language.search_data(content_languages, labelled: languages + content_languages),
       countries: country_names,
       data_categories: data_categories.map(&:name),
