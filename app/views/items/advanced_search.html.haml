@@ -230,13 +230,14 @@
             Blank
             = check_box_tag :digitised_on_blank, true, params[:digitised_on_blank]
 
-        %tr
-          %th= label_tag :ingest_notes
-          %td
-            = text_area_tag :ingest_notes, params[:ingest_notes]
-            %br
-            Blank
-            = check_box_tag :ingest_notes_blank, true, params[:ingest_notes_blank]
+        - if current_user.admin?
+          %tr
+            %th= label_tag :ingest_notes
+            %td
+              = text_area_tag :ingest_notes, params[:ingest_notes]
+              %br
+              Blank
+              = check_box_tag :ingest_notes_blank, true, params[:ingest_notes_blank]
 
         %tr
           %th Metadata imported:
@@ -254,13 +255,14 @@
             Blank
             = check_box_tag :metadata_exported_on_blank, true, params[:metadata_exported_on_blank]
 
-        %tr
-          %th= label_tag :tracking
-          %td
-            = text_field_tag :tracking, params[:tracking]
-            %br
-            Blank
-            = check_box_tag :tracking_blank, true, params[:tracking_blank]
+        - if current_user.admin?
+          %tr
+            %th= label_tag :tracking
+            %td
+              = text_field_tag :tracking, params[:tracking]
+              %br
+              Blank
+              = check_box_tag :tracking_blank, true, params[:tracking_blank]
 
     %fieldset
       %legend Admin information
@@ -301,13 +303,14 @@
             Blank
             = check_box_tag :access_narrative_blank, true, params[:access_narrative_blank]
 
-        %tr
-          %th= label_tag :admin_comment, 'Comments'
-          %td
-            = text_area_tag :admin_comment, params[:admin_comment], :rows => 5
-            %br
-            Blank
-            = check_box_tag :admin_comment_blank, true, params[:admin_comment_blank]
+        - if current_user.admin?
+          %tr
+            %th= label_tag :admin_comment, 'Comments'
+            %td
+              = text_area_tag :admin_comment, params[:admin_comment], :rows => 5
+              %br
+              Blank
+              = check_box_tag :admin_comment_blank, true, params[:admin_comment_blank]
 
 
     = submit_tag 'Search', :name => nil
