@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "build": "tsc",
+    "lint:types": "tsc",
     "watch": "tsc -w",
     "cdk": "cdk"
   },

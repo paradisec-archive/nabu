@@ -13,7 +13,7 @@ pre-commit:
 
     - name: cdk typecheck
       glob: "cdk/**/*.ts"
-      run: pnpm --filter cdk build
+      run: pnpm --filter cdk lint:types
 
 commit-msg:
   jobs:

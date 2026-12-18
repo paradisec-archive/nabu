@@ -16,7 +16,8 @@
     "build:css_app": "sass ./app/assets/stylesheets/application.sass.scss:./app/assets/builds/application.css --no-source-map --load-path=node_modules",
     "build:css_active_admin": "tailwindcss -i ./app/assets/stylesheets/active_admin.css -o ./app/assets/builds/active_admin.css --minify",
     "lint:biome": "biome check .",
-    "lint:knip": "knip"
+    "lint:knip": "knip",
+    "lint:types": "tsc && pnpm --filter cdk lint:types"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -25,7 +26,8 @@
     "@tailwindcss/cli": "^4.3.5",
     "esbuild": "^0.28.2",
     "knip": "^6.56.0",
-    "lefthook": "^2.3.3"
+    "lefthook": "^2.3.3",
+    "typescript": "7.0.2"
   },
   "packageManager": "pnpm@12.29.0"
 }
