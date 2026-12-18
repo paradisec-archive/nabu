@@ -122,12 +122,17 @@ if  defined? score || defined? highlights
   json[:searchExtra] ||= {}
   searchExtra = json[:searchExtra]
 
+  content_visible = !is_essence || json[:access][:content]
+
   searchExtra[:score] = score if defined? score
-  searchExtra[:highlight] = highlights.transform_values { |v| Array(v) } if defined? highlights
+  if defined? highlights
+    shown = content_visible ? highlights : highlights.except(:extracted_text, :'segments.text')
+    searchExtra[:highlight] = shown.transform_values { |v| Array(v) }
+  end
 
   # Matches inside structured extracted content (PDF pages, ELAN annotations) arrive as nested
   # inner hits. Each becomes a location-addressed entry - the contract Oni deep linking consumes.
-  segment_hits = defined?(hit) ? hit&.dig('inner_hits', 'segments', 'hits', 'hits') : nil
+  segment_hits = defined?(hit) && content_visible ? hit&.dig('inner_hits', 'segments', 'hits', 'hits') : nil
   if segment_hits.present?
     searchExtra[:segments] = segment_hits.map do |segment_hit|
       source = segment_hit['_source'] || {}

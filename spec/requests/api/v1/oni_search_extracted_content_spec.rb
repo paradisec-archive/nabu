@@ -5,11 +5,83 @@ require 'rails_helper'
 describe 'Oni search over extracted content', :no_catalog_upload, :search, type: :request do
   let(:search_path) { '/api/v1/oni/search' }
 
+  let(:open_condition) { create(:access_condition, name: 'Open (subject to agreeing to PDSC access conditions)') }
   let(:collection) { create(:collection, private: false) }
-  let(:item) { create(:item, collection:, private: false) }
+  let(:item) { create(:item, collection:, private: false, access_condition: open_condition) }
+
+  before { sign_in create(:user) }
 
   def find_entity(filename)
     response.parsed_body['entities'].find { |e| e.dig('identifiers', 'filename') == filename }
+  end
+
+  describe 'file content the user cannot read' do
+    let(:closed_item) { create(:item, collection:, private: false, access_condition: create(:access_condition, name: 'Closed (subject to the access condition details)')) }
+
+    def index_files(target_item)
+      create(:essence, :reindex, item: target_item, filename: 'fieldnotes.pdf', mimetype: 'application/pdf', size: 16,
+                                 extracted_content: [{ type: 'page', text: 'The kurrama word list', page: 4 }].to_json,
+                                 extracted_content_type: 'pdf')
+      create(:essence, :reindex, item: target_item, filename: 'notes.txt', mimetype: 'text/plain', size: 16,
+                                 extracted_content: 'The kurrama word list from the field trip', extracted_content_type: 'text')
+    end
+
+    def expect_found_without_content
+      %w[fieldnotes.pdf notes.txt].each do |filename|
+        entity = find_entity(filename)
+        expect(entity).to be_present
+        expect(entity.dig('searchExtra', 'segments')).to be_nil
+        expect(entity.dig('searchExtra', 'highlight').to_json).not_to include('kurrama')
+      end
+    end
+
+    it 'finds the files for a guest but shows no text from inside them' do
+      sign_out :user
+      index_files(item)
+
+      post search_path, params: { query: 'kurrama' }
+
+      expect_found_without_content
+    end
+
+    it 'shows no text to a signed-in user who has not accepted the terms' do
+      sign_in create(:user, terms_accepted_at: nil)
+      index_files(item)
+
+      post search_path, params: { query: 'kurrama' }
+
+      expect_found_without_content
+    end
+
+    it 'shows no text from a closed file to a user without a grant' do
+      index_files(closed_item)
+
+      post search_path, params: { query: 'kurrama' }
+
+      expect_found_without_content
+    end
+
+    it 'shows the text from a closed file to a user with a read grant on its item' do
+      reader = create(:user)
+      closed_item.users << reader
+      sign_in reader
+      index_files(closed_item)
+
+      post search_path, params: { query: 'kurrama' }
+
+      expect(find_entity('fieldnotes.pdf').dig('searchExtra', 'segments').first['page']).to eq(4)
+      expect(find_entity('notes.txt').dig('searchExtra', 'highlight', 'extracted_text').join).to include('kurrama')
+    end
+
+    it 'shows the text from a closed file to an admin' do
+      sign_in create(:admin_user)
+      index_files(closed_item)
+
+      post search_path, params: { query: 'kurrama' }
+
+      expect(find_entity('fieldnotes.pdf').dig('searchExtra', 'segments').first['page']).to eq(4)
+      expect(find_entity('notes.txt').dig('searchExtra', 'highlight', 'extracted_text').join).to include('kurrama')
+    end
   end
 
   it 'matches inside PDF page segments and returns page locations with highlights' do
