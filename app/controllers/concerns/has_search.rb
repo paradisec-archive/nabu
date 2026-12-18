@@ -127,16 +127,14 @@ module HasSearch
   end
 
   def ranges
-    ranges = model.search_date_fields.filter_map do |name|
+    dates = model.search_date_fields.filter_map do |name|
       next if params[name].blank?
 
       date = parse_date(params[name])
       date ? { range: { name => { gte: date, lt: date + 1 } } } : { match_none: {} }
     end
 
-    ranges.push({ range: { essences_count: { lte: 0 } } }) if params[:no_files]
-
-    ranges
+    params[:no_files] ? dates + [{ range: { essences_count: { lte: 0 } } }] : dates
   end
 
   def body

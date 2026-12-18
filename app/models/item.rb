@@ -353,7 +353,6 @@ class Item < ApplicationRecord
       mimetype framesPerSecond samplerate channels
       metadata_exportable born_digital tapes_returned
       created_at_blank updated_at_blank
-      created_at updated_at
     ]
   end
 

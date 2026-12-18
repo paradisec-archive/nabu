@@ -3,14 +3,6 @@ require 'rails_helper'
 describe 'Nabu advanced search', :no_catalog_upload, :search, type: :request do
   let(:collection) { create(:collection, :reindex, private: false) }
 
-  def item_link(item)
-    %(href="#{collection_item_path(item.collection, item)}")
-  end
-
-  def collection_link(coll)
-    %(href="#{collection_path(coll)}")
-  end
-
   before { sign_in create(:admin_user) }
 
   it 'finds an item by agent' do
@@ -94,31 +86,14 @@ describe 'Nabu advanced search', :no_catalog_upload, :search, type: :request do
     end
   end
 
-  describe 'item file technical fields' do
-    let!(:item) do
-      item = create(:item, collection:)
-      create(:video_essence, item:)
-      item.reload.reindex(refresh: true)
-      item
-    end
-    let!(:other) { create(:item, :reindex, collection:) }
+  it 'finds items by the sample rate, frames per second and channels of their files' do
+    item = create(:item, collection:)
+    create(:video_essence, item:)
+    item.reload.reindex(refresh: true)
+    other = create(:item, :reindex, collection:)
 
-    it 'finds by samplerate' do
-      get advanced_search_items_path(samplerate: 44_000)
-
-      expect(response.body).to include(item_link(item))
-      expect(response.body).not_to include(item_link(other))
-    end
-
-    it 'finds by frames per second' do
-      get advanced_search_items_path(framesPerSecond: 24)
-
-      expect(response.body).to include(item_link(item))
-      expect(response.body).not_to include(item_link(other))
-    end
-
-    it 'finds by channels' do
-      get advanced_search_items_path(channels: 2)
+    { samplerate: 44_000, framesPerSecond: 24, channels: 2 }.each do |field, value|
+      get advanced_search_items_path(field => value)
 
       expect(response.body).to include(item_link(item))
       expect(response.body).not_to include(item_link(other))

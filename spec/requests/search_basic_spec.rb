@@ -3,14 +3,6 @@ require 'rails_helper'
 describe 'Nabu basic search', :no_catalog_upload, :search, type: :request do
   let(:collection) { create(:collection, :reindex, identifier: 'AA1', private: false) }
 
-  def item_link(item)
-    %(href="#{collection_item_path(item.collection, item)}")
-  end
-
-  def collection_link(coll)
-    %(href="#{collection_path(coll)}")
-  end
-
   before { sign_in create(:admin_user) }
 
   describe 'identifiers' do
