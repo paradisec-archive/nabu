@@ -28,19 +28,25 @@ describe 'Nabu basic search', :no_catalog_upload, :search, type: :request do
   end
 
   describe 'word forms' do
-    it 'does not find an item titled songs when searching song' do
+    it 'finds other English forms of a word' do
       item = create(:item, :reindex, collection:, title: 'Wallaby songs')
-
-      get search_items_path(search: 'song')
-
-      expect(response.body).not_to include(item_link(item))
-    end
-
-    it 'does not find a collection titled songs when searching song' do
       coll = create(:collection, :reindex, private: false, title: 'Wallaby songs')
 
-      get search_collections_path(search: 'song')
+      get search_items_path(search: 'song')
+      expect(response.body).to include(item_link(item))
 
+      get search_collections_path(search: 'song')
+      expect(response.body).to include(collection_link(coll))
+    end
+
+    it 'does not match a misspelt word' do
+      item = create(:item, :reindex, collection:, title: 'Wallaby songs')
+      coll = create(:collection, :reindex, private: false, title: 'Wallaby songs')
+
+      get search_items_path(search: 'walaby')
+      expect(response.body).not_to include(item_link(item))
+
+      get search_collections_path(search: 'walaby')
       expect(response.body).not_to include(collection_link(coll))
     end
 

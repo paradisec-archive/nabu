@@ -129,6 +129,12 @@ describe 'Nabu advanced search', :no_catalog_upload, :search, type: :request do
       expect(response.body).not_to include(item_link(one))
     end
 
+    it 'does not match a misspelt word' do
+      get advanced_search_items_path(description: 'kavva')
+
+      expect(response.body).not_to include(item_link(one), item_link(both))
+    end
+
     it 'matches a quoted phrase' do
       get advanced_search_items_path(description: '"kava at night"')
 

@@ -54,7 +54,6 @@ class Essence < ApplicationRecord
   has_paper_trail ignore: %i[extracted_content extracted_content_type]
 
   searchkick deep_paging: true,
-             stem: false,
              merge_mappings: true,
              mappings: {
                properties: {

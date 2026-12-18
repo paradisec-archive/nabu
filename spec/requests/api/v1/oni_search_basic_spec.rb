@@ -38,10 +38,10 @@ describe 'Oni basic search', :no_catalog_upload, :search, type: :request do
       expect(names).to be_empty
     end
 
-    it 'finds the word typed, not other forms of it' do
+    it 'finds other English forms of a word' do
       post search_path, params: { query: 'song' }
 
-      expect(names).to be_empty
+      expect(names).to contain_exactly('Kurrama songs', 'Yindjibarndi songs', 'Songs and stories')
     end
 
     it 'ignores accents' do

@@ -153,10 +153,10 @@ module HasSearch
         text << build_should(name, phrase, exact: true)
       end
 
-      # Add fuzzy term queries
-      unless parsed[:fuzzy_terms].empty?
-        fuzzy_query = parsed[:fuzzy_terms].join(' ')
-        text << build_should(name, fuzzy_query, exact: false)
+      # Add word queries
+      unless parsed[:words].empty?
+        word_query = parsed[:words].join(' ')
+        text << build_should(name, word_query, exact: false)
       end
     end
 
@@ -236,7 +236,7 @@ module HasSearch
   end
 
   def parse_search_terms(value)
-    return { exact_phrases: [], fuzzy_terms: [] } if value.blank?
+    return { exact_phrases: [], words: [] } if value.blank?
 
     exact_phrases = []
     remaining_text = value.dup
@@ -247,12 +247,12 @@ module HasSearch
     end
 
     # Remove quoted phrases from remaining text
-    fuzzy_text = remaining_text.gsub(/"[^"]*"/, ' ').strip
+    word_text = remaining_text.gsub(/"[^"]*"/, ' ').strip
 
     # Split remaining text into individual terms
-    fuzzy_terms = fuzzy_text.split(/\s+/).reject(&:blank?)
+    words = word_text.split(/\s+/).reject(&:blank?)
 
-    { exact_phrases:, fuzzy_terms: }
+    { exact_phrases:, words: }
   end
 
   def where_exact(name, value)
