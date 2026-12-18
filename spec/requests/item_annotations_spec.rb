@@ -61,7 +61,7 @@ describe 'Item annotation mappings', type: :request do
   end
 
   context 'when logged in as an unrelated user' do
-    let(:other_user) { create(:user) }
+    let(:other_user) { create(:user, :with_grant) }
 
     before { sign_in(other_user) }
 

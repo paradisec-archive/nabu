@@ -10,7 +10,7 @@ describe 'Search with a dangling collector', :no_catalog_upload, :search, type: 
   let!(:item) { create(:item, :reindex, collection:, countries: [country]) }
 
   it 'renders the collections results when a collection has a deleted collector' do
-    sign_in create(:user)
+    sign_in create(:user, :with_grant)
     User.where(id: collection.collector_id).delete_all
 
     get search_collections_path
@@ -20,7 +20,7 @@ describe 'Search with a dangling collector', :no_catalog_upload, :search, type: 
 
   it 'renders the items results when an item has a deleted collector' do
     # Item search requires authentication (unlike collection search)
-    sign_in create(:user)
+    sign_in create(:user, :with_grant)
     User.where(id: item.collector_id).delete_all
 
     get search_items_path

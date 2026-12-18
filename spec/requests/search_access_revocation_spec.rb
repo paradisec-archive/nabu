@@ -6,7 +6,7 @@ require 'rails_helper'
 # must be reindexed, otherwise a revoked user keeps finding private records via search. The reindex
 # is driven by Permission#reindex_search_documents.
 describe 'Search visibility when access is granted and revoked', :search, type: :request do
-  let!(:user) { create(:user) }
+  let!(:user) { create(:user, :with_grant) }
   let!(:collection) { create(:collection, :reindex, identifier: 'PRIVCOLL', private: true) }
   let!(:item) { create(:item, :reindex, identifier: 'SECRETITEM', collection:, private: true) }
 

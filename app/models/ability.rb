@@ -41,10 +41,9 @@
 #     RejectsContactGrants concern on the Permission model, not here.
 #   * Grant assignment is admin-only — the grant fields are admin-gated in the collection
 #     and item controllers/forms, so a non-admin's save never adds or removes a grant.
-#   * The `private` flag is admin-only — `:private` is admin-gated in the collection and item
-#     controllers/forms, so a non-admin's save never changes visibility in either direction.
-#     Non-admins still see the current state as a disabled checkbox. Note VersionsController#revert
-#     reifies whole records and so can still restore a previous `private` value.
+#   * The `private` flag, and an item's collection and identifier, are admin-only — admin-gated in
+#     the collection and item controllers/forms and kept by VersionsController#revert, so a
+#     non-admin's save or undo never changes them. Non-admins see `private` as a disabled checkbox.
 #
 # SEARCH VISIBILITY: the :read rules here are the canonical policy; the search indexes
 #   mirror them via a single denormalised access_user_ids union per document (see the Item note
@@ -131,6 +130,8 @@ class Ability
     # Only admins can create a collection
     cannot :create, Collection
 
+    can :public_ro_crate, Collection, collection_permissions: { user_id: user.id }
+
     can :advanced_search, Collection
     cannot :search_csv, Collection
     cannot :bulk_edit, Collection
@@ -169,11 +170,14 @@ class Ability
     can :manage, Item, item_permissions: { user_id: user.id, level: 'edit' }
     can :read, Entity, entity_type: 'Item', item: { item_permissions: { user_id: user.id, level: 'edit' } }
 
+    can :public_ro_crate, Item, item_permissions: { user_id: user.id }
+    can :public_ro_crate, Item, collection_grant_permissions: { user_id: user.id }
+    cannot %i[destroy private_ro_crate], Item
+
     can :advanced_search, Item
     can :new_report, Item
     can :send_report, Item
     can :report_sent, Item
-    can :graphql, Item
 
     cannot :search_csv, Item
     cannot :bulk_edit, Item
@@ -186,9 +190,9 @@ class Ability
     # Essence
     #############
 
-    can %i[read download display entities], Essence,
-      item: { access_condition: { name: 'Open (subject to agreeing to PDSC access conditions)' } }
-    can %i[read download], Entity, entity_type: 'Essence', essence: { item: { access_condition: { name: 'Open (subject to agreeing to PDSC access conditions)' } } }
+    open_public_item = { private: false, collection: { private: false }, access_condition: { name: 'Open (subject to agreeing to PDSC access conditions)' } }
+    can %i[read download display entities], Essence, item: open_public_item
+    can %i[read download], Entity, entity_type: 'Essence', essence: { item: open_public_item }
     can %i[read download display], Essence, item: { collection: { collection_permissions: { user_id: user.id, level: 'edit' } } }
     can %i[read download], Entity, entity_type: 'Essence', essence: { item: { collection: { collection_permissions: { user_id: user.id, level: 'edit' } } } }
     can %i[read download display], Essence, item: { collection: { collection_permissions: { user_id: user.id, level: 'read' } } }

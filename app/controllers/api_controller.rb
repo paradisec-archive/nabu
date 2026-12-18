@@ -32,6 +32,10 @@ class ApplicationUser
     true
   end
 
+  def nabu_access?
+    true
+  end
+
   def contact_only?
     false
   end
@@ -47,6 +51,7 @@ end
 
 class ApiController < ApplicationController
   skip_before_action :authenticate_user!
+  skip_before_action :require_nabu_access
   skip_before_action :verify_authenticity_token
 
   prepend_before_action :doorkeeper_authorize_optional
@@ -76,7 +81,7 @@ class ApiController < ApplicationController
       nil
     elsif doorkeeper_token.resource_owner_id
       # Regular user authentication
-      User.find_by(id: doorkeeper_token[:resource_owner_id])
+      User.find_by(id: doorkeeper_token[:resource_owner_id])&.then { |user| user if user.active_for_authentication? }
     else
       ApplicationUser.new(doorkeeper_token.application, doorkeeper_token.scopes.to_a)
     end

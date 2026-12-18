@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 describe 'Items', type: :request do
-  let(:user) { create(:user) }
+  let(:user) { create(:user, :with_grant) }
   let(:manager) { create(:user, admin: true) }
 
   let(:languages) { create_list(:language, 2) }

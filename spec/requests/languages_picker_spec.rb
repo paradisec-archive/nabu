@@ -6,7 +6,7 @@ describe 'Languages picker', type: :request do
   let!(:und) { create(:language, code: 'und', name: 'Undetermined') }
   let!(:zxx) { create(:language, code: 'zxx', name: 'No linguistic content') }
 
-  before { sign_in create(:user) }
+  before { sign_in create(:user, :with_grant) }
 
   def picker(params)
     get languages_path, params: params

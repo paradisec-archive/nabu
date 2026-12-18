@@ -1,4 +1,5 @@
 class TermsController < ApplicationController
+  skip_before_action :require_nabu_access
   before_action :authenticate_user!
 
   def show

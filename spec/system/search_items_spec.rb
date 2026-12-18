@@ -113,7 +113,7 @@ describe 'Item Search', :search, type: :system do
     let!(:item1) { create(:item, :reindex, countries: [country1]) }
     let!(:item2) { create(:item, :reindex, countries: [country2]) }
 
-    let!(:user) { create(:user) }
+    let!(:user) { create(:user, :with_grant) }
 
     context 'when user is not signed in' do
       it 'redirects to the login page' do
@@ -209,7 +209,7 @@ describe 'Item Search', :search, type: :system do
     let!(:glottolog_item) { create(:item, :reindex, content_languages: [glottolog]) }
 
     before do
-      login_as create(:user), scope: :user
+      login_as create(:user, :with_grant), scope: :user
       visit search_items_path
     end
 

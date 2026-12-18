@@ -6,7 +6,7 @@ describe 'Collection Search', :search, type: :system do
   let!(:language) { create(:language) }
   let!(:collection2) { create(:collection, :reindex, countries: [country2], languages: [language]) }
   let!(:private_collection) { create(:collection, :reindex, countries: [country1], languages: [language], private: true) }
-  let!(:user) { create(:user) }
+  let!(:user) { create(:user, :with_grant) }
 
   # Background public collection so the country1/language facets appear for signed-in users.
   before { create(:collection, :reindex, countries: [country1], languages: [language]) }

@@ -160,6 +160,10 @@ class User < ApplicationRecord
     admin
   end
 
+  def nabu_access?
+    admin? || permissions.exists?
+  end
+
   def admin!
     self.admin = true
     save!
@@ -174,9 +178,8 @@ class User < ApplicationRecord
     false
   end
 
-  # Stop devise from sending emails for users without email
   def active_for_authentication?
-    super && !(email.blank? && unconfirmed_email.blank?)
+    super && !contact_only? && !(email.blank? && unconfirmed_email.blank?)
   end
 
   def full_path

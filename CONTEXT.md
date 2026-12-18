@@ -1,6 +1,29 @@
 # Nabu
 
-Nabu is PARADISEC's catalogue of collections, items and files, and the metadata that describes them. This glossary covers the language vocabulary; other areas are added as they are settled.
+Nabu is PARADISEC's catalogue of collections, items and files, and the metadata that describes them. This glossary covers access and the language vocabulary; other areas are added as they are settled.
+
+## Access
+
+**Grant**:
+A read or edit permission an admin gives a user on one collection or item. A collection grant reaches every item in the collection. Grants are the only source of access apart from being an **Admin**.
+_Avoid_: membership, role, permission (alone)
+
+**Admin**:
+A PARADISEC staff user who can do everything in Nabu and needs no **Grant**.
+
+**Nabu access**:
+What lets a user use Nabu's own pages: being an **Admin** or holding at least one **Grant**.
+
+**Oni-only user**:
+A user who can log in but has no **Nabu access**. They accept the terms, manage their account and use Oni; Nabu sends them to Oni.
+_Avoid_: public user, normal user
+
+**Contact**:
+A person recorded in the catalogue who is not an account. A Contact can never log in or hold a **Grant**.
+
+**Collector** and **Operator**:
+Who gathered a collection or item and who did the recording work. Attribution only: being named gives no access.
+_Avoid_: owner, depositor (as a source of access)
 
 ## Language
 

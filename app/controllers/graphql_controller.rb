@@ -7,6 +7,7 @@ class GraphqlController < ApiController
   # avoid getting 401'd for not having a CSRF token
   # skip_before_action :verify_authenticity_token, only: [:execute]
 
+  before_action :verify_authenticity_token, if: -> { warden.authenticated?(:user) || doorkeeper_token.blank? }
   before_action :check_auth, except: [:schema]
 
   def execute
@@ -40,9 +41,10 @@ class GraphqlController < ApiController
 
   # since this is a JSON request, don't use authorize! which will try and redirect to login page
   def check_auth
-    return if can? :graphql, Item
+    return if current_user&.nabu_access?
 
-    render json: { errors: [{ message: 'Must be logged in to query Nabu' }] }
+    message = current_user ? 'Nabu access requires a grant' : 'Must be logged in to query Nabu'
+    render json: { errors: [{ message: }] }
   end
 
   # Handle variables in form data, JSON body, or a blank value

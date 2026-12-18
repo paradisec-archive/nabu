@@ -54,7 +54,8 @@
               %td= collection.created_at.to_date
               %td
                 = link_to 'View', collection
-                = link_to 'Edit', edit_collection_path(collection)
+                - if can?(:update, collection)
+                  = link_to 'Edit', edit_collection_path(collection)
 
     = paginate @collections, :param_name => :collections_page
 
@@ -88,7 +89,8 @@
             %td= item.created_at.to_date
             %td
               = link_to 'View', [item.collection, item]
-              = link_to 'Edit', edit_collection_item_path(item.collection, item)
+              - if can?(:update, item)
+                = link_to 'Edit', edit_collection_item_path(item.collection, item)
 
 .column.span-24
 
@@ -114,7 +116,7 @@
               %td= comment.body
 
   %fieldset
-    %legend Comments on my items (#{@num_comments_left})
+    %legend Comments on items I have access to (#{@num_comments_left})
     %table.table
       %thead
         %tr
@@ -126,7 +128,7 @@
           %tr
             %td
             %td
-            %td no comments left by users on your items
+            %td no comments left by users on items you have access to
         - else
           - @comments_left.each do |comment|
             %tr

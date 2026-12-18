@@ -1,11 +1,12 @@
 class PageController < ApplicationController
   skip_before_action :authenticate_user!, only: %i[contact glossary apidoc]
+  skip_before_action :require_nabu_access, only: %i[contact glossary apidoc]
 
   def dashboard
     @page_title = 'Nabu - Dashboard'
     @name = current_user.name
 
-    collections = Collection.where('collector_id = :user_id OR operator_id = :user_id', user_id: current_user.id)
+    collections = Collection.includes(:collection_permissions).where(id: dashboard_collection_ids)
     collections = if Collection.column_names.include?(params[:sort])
                     direction = params[:direction] == 'asc' ? 'asc' : 'desc'
                     collections.order("#{params[:sort]} #{direction}")
@@ -15,14 +16,15 @@ class PageController < ApplicationController
     @num_collections = collections.count
     @collections = collections.page(params[:collections_page]).per(params[:collections_per_page])
 
-    items = Item.includes(:collection).where(collector_id: current_user).order(:updated_at)
+    items = Item.includes(:collection, :item_permissions, :collection_grant_permissions)
+      .where(id: dashboard_item_ids).order(:updated_at)
     @num_items = items.count
     @items = items.page(params[:items_page]).per(params[:items_per_page])
 
     @comments = Comment.owned_by(current_user)
     @num_comments = @comments.count
 
-    @comments_left = Item.includes(:comments).where(collector_id: current_user).map(&:comments).flatten
+    @comments_left = Comment.where(commentable: Item.reported_to(current_user)).includes(:owner, commentable: :collection)
     @num_comments_left = @comments_left.count
 
     item_counts = Item.group(:collection_id).count
@@ -46,5 +48,20 @@ class PageController < ApplicationController
 
   def contact
     @page_title = 'Nabu - Contact'
+  end
+
+  private
+
+  # Admins can read everything, so their dashboard lists the records they are named on instead.
+  def dashboard_collection_ids
+    return Collection.where('collector_id = :id OR operator_id = :id', id: current_user.id).select(:id) if current_user.admin?
+
+    current_user.permissions.on(Collection).select(:grantable_id)
+  end
+
+  def dashboard_item_ids
+    return Item.where(collector_id: current_user.id).select(:id) if current_user.admin?
+
+    current_user.permissions.on(Item).select(:grantable_id)
   end
 end

@@ -25,6 +25,7 @@ class ItemsController < ApplicationController
 
     # For creating duplicate items
     existing = Item.find(params[:id])
+    authorize! :update, existing
     attributes = existing.attributes.select do |attr, _value|
       Item.column_names.include?(attr.to_s)
     end
@@ -418,7 +419,7 @@ class ItemsController < ApplicationController
     tidy_params! if %w[create update bulk_update].include?(params[:action])
 
     permitted = [
-      :identifier, :title, :external, :url, :description, :region, :collection_id,
+      :title, :external, :url, :description, :region,
       :north_limit, :south_limit, :west_limit, :east_limit,
       :collector_id, :university_id, :operator_id,
       :country_ids, :data_category_ids, :data_type_ids,
@@ -444,10 +445,11 @@ class ItemsController < ApplicationController
       { item_agents_attributes: {},
         country_ids: [], subject_language_ids: [], content_language_ids: [], data_category_ids: [], data_type_ids: [] }
     ]
-    # Only admins may assign or remove grants (edit + read/download access), or change the privacy flag.
+    permitted << :identifier if current_user.admin? || params[:action] == 'create'
+    # Only admins may assign or remove grants (edit + read/download access), change the privacy flag, or move an item.
     if current_user.admin?
       permitted += [
-        :private,
+        :private, :collection_id,
         :admin_ids, :user_ids,
         :bulk_edit_append_admin_ids, :bulk_edit_append_user_ids,
         { admin_ids: [], user_ids: [] }

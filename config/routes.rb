@@ -44,7 +44,9 @@ Rails.application.routes.draw do
   resources :languages, only: %i[index show]
   resources :data_categories, only: %i[index show]
   resources :data_types, only: %i[index show]
-  resources :collections do
+  get '/collections.:format' => 'collection_feeds#index', constraints: { format: 'geo_json' }
+  get '/collections/:id.:format' => 'collection_feeds#show', constraints: { format: 'geo_json' }
+  resources :collections, except: :index do
     collection do
       get 'last_search' => 'collections#return_to_last_search'
       get 'search' => 'collections#search'
