@@ -8,9 +8,11 @@
         // served unbundled by Propshaft
         "app/javascript/custom/advanced_search.js",
         // loaded via @config in active_admin.css
-        "tailwind-active_admin.config.mjs"
+        "tailwind-active_admin.config.mjs",
+        // build:css_app compiles it
+        "app/assets/stylesheets/application.sass.scss"
       ],
-      "project": ["app/javascript/**/*.{js,ts}", "*.{js,mjs,ts}"]
+      "project": ["app/javascript/**/*.{js,ts}", "app/assets/stylesheets/**/*.{css,scss,sass}", "*.{js,mjs,ts}"]
     },
     "cdk": {
       "project": ["{bin,lib}/**/*.ts"],
