@@ -7,7 +7,7 @@
     "@googlemaps/markerclusterer": "^2.6.2",
     "@sentry/browser": "^11.29.0",
     "choices.js": "^11.2.4",
-    "sass": "^1.109.0",
+    "sass": "^2.3.0",
     "tailwindcss": "^4.3.5"
   },
   "scripts": {
@@ -27,7 +27,7 @@
     "esbuild": "^0.28.2",
     "knip": "^6.57.0",
     "lefthook": "^2.3.3",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "packageManager": "pnpm@12.30.1"
 }
