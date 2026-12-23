@@ -15,7 +15,7 @@ Bring up the environment
 docker compose build
 
 # Install the gems
-nabu_run bundle
+nabu_run bundle install
 
 # Bring up all the containers
 docker compose up
