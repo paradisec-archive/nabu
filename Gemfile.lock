@@ -520,7 +520,7 @@ GEM
       rubocop-rspec (~> 3.5)
     ruby-ole (1.2.13.1)
     ruby-progressbar (1.13.0)
-    rubyzip (3.7.1)
+    rubyzip (3.9.0)
     searchjoy (1.5.0)
       activerecord (>= 7.2)
       chartkick (>= 5)
